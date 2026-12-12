@@ -347,6 +347,40 @@ def test_asr_receipt_recovers_crash_between_publish_and_status(job, monkeypatch)
     worker.transcribe()
 
 
+def test_asr_clamps_only_a_final_segment_that_ends_past_the_media(job, monkeypatch):
+    worker = pipeline.Worker(job)
+    worker.media.parent.mkdir()
+    worker.media.write_bytes(b'media')
+    atomic_json(job / 'media.json', dict(duration=6))
+    temporary = job / '_transcribe'
+    def whisper(*args, **kwargs):
+        temporary.mkdir(exist_ok=True)
+        atomic_json(temporary / 'transcript.json', [dict(start=0, end=4, text='課程。'),
+                                                     dict(start=5, end=30, text='字幕志愿者')])
+    monkeypatch.setattr(worker, 'command', whisper)
+    worker.transcribe()
+    published = read_json(worker.course / 'transcript.json')
+    assert published == [dict(start=0, end=4, text='課程。'), dict(start=5, end=6, text='字幕志愿者')]
+    assert read_json(temporary / 'transcript.whisper.json')[-1]['end'] == 30
+    clamp = read_json(temporary / 'published-original.json')['final_end_clamped']
+    assert (clamp['index'], clamp['original_end'], clamp['clamped_end']) == (1, 30, 6)
+
+
+def test_asr_still_rejects_an_overrun_before_the_final_segment(job, monkeypatch):
+    worker = pipeline.Worker(job)
+    worker.media.parent.mkdir()
+    worker.media.write_bytes(b'media')
+    atomic_json(job / 'media.json', dict(duration=6))
+    temporary = job / '_transcribe'
+    def whisper(*args, **kwargs):
+        temporary.mkdir(exist_ok=True)
+        atomic_json(temporary / 'transcript.json', [dict(start=0, end=9, text='a'), dict(start=5, end=6, text='b')])
+    monkeypatch.setattr(worker, 'command', whisper)
+    with pytest.raises(ValueError):
+        worker.transcribe()
+    assert not (worker.course / 'transcript.json').exists()
+
+
 @pytest.mark.parametrize('reused_pid', [False, True])
 def test_orphan_recovery_never_kills_reused_pid(job, monkeypatch, reused_pid):
     worker = pipeline.Worker(job)

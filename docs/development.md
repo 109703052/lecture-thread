@@ -110,6 +110,8 @@ git -C vendor/lecture-to-notes checkout --detach $upstreamRevision
 
 ### 三條處理路線
 
+直接撰寫路線可先使用 `lecture.cmd transcript --source ... --language zh`：優先取得 YouTube CC，等待目前 AI 助理審查後採用或改用本機 ASR。此入口不執行講義生成；既有 `start/resume` 行為不變。詳見 [字幕來源與審查契約](transcript-sources.md)。
+
 目前三條路線分開執行，彼此不會自動銜接。操作細節見 [睡前處理一堂課](overnight.md)。
 
 | 路線 | 入口 | 做什麼 | 不做什麼 |

@@ -5,3 +5,4 @@
 - [0003 — 原始投影片與影片出現紀錄分層](0003-deck-assisted-visual-evidence.md) — Accepted, 2026-10-28
 - [0004 — 以本機唯讀 MCP 提供課程證據查詢](0004-read-only-course-mcp.md) — Accepted, 2026-10-30
 - [0005 — 自動發現正式課程](0005-automatic-course-discovery.md) — Accepted, 2026-10-30
+- [0006 — YouTube 字幕先經 AI 助理審查再採用](0006-youtube-caption-review-gate.md) — Accepted, 2026-10-30

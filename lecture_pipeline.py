@@ -311,13 +311,15 @@ class Worker:
                     media='media/lecture.mp4', media_kind='video', youtube_id=self.config['youtube_id']))
         return [self.media, self.folder / 'media.json', self.manifest]
 
-    def transcribe(self):
+    def transcribe(self, language='zh'):
         temporary = self.folder / '_transcribe'
         target = self.course / 'transcript.json'
         receipt_path = temporary / 'published-original.json'
         duration = read_json(self.folder / 'media.json')['duration']
         if receipt_path.exists():
             receipt = read_json(receipt_path)
+            if receipt.get('language', 'zh') != language:
+                raise ValueError('ASR receipt belongs to a different language')
             if receipt['media_sha256'] != digest(self.media):
                 raise ValueError('ASR receipt belongs to different media')
             for candidate in (target, temporary / 'transcript.json'):
@@ -328,13 +330,23 @@ class Worker:
         if target.exists():
             raise ValueError('原始逐字稿已存在但沒有吻合的產生紀錄，拒絕覆寫。')
         self.command(['scripts/transcribe_video.py', self.media, '--output-dir', temporary,
-                      '--lang', 'zh', '--model', 'large-v3', '--device', 'cuda',
+                      '--lang', language, '--model', 'large-v3', '--device', 'cuda',
                       '--batch-size', '3', '--initial-prompt-file',
                       ROOT / 'profiles/computer-science/asr-glossary.txt'])
         tx = read_json(temporary / 'transcript.json')
+        tx, clamp = clamp_final_overrun(tx, duration)
+        if clamp:
+            whisper = temporary / 'transcript.whisper.json'
+            if not whisper.exists():
+                shutil.copyfile(temporary / 'transcript.json', whisper)
+            clamp['whisper_output_sha256'] = digest(whisper)
+            atomic_json(temporary / 'transcript.json', tx)
         validate_transcript(tx, duration)
-        atomic_json(receipt_path, dict(media_sha256=digest(self.media),
-                                      transcript_sha256=digest(temporary / 'transcript.json')))
+        receipt = dict(media_sha256=digest(self.media), language=language,
+                       transcript_sha256=digest(temporary / 'transcript.json'))
+        if clamp:
+            receipt['final_end_clamped'] = clamp
+        atomic_json(receipt_path, receipt)
         publish_immutable(target, (temporary / 'transcript.json').read_bytes())
         return [target]
 
@@ -495,6 +507,21 @@ class Worker:
             print(f'完成：{self.folder / "index.html"}\n待核對：{self.folder / "待核對清單.md"}', flush=True)
 
 
+def clamp_final_overrun(tx, duration):
+    """Whisper decodes the last window padded with silence, so the final segment can end past the media.
+
+    Only that final end time is clamped to the media duration (text untouched; the untouched Whisper output is
+    kept beside it). Any other timeline problem is left for validate_transcript to reject."""
+    if not isinstance(tx, list) or not tx or not isinstance(tx[-1], dict):
+        return tx, None
+    start, end = tx[-1].get('start'), tx[-1].get('end')
+    if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (start, end)) or not start < duration < end:
+        return tx, None
+    fixed = [dict(row) for row in tx]
+    fixed[-1]['end'] = duration
+    return fixed, dict(index=len(tx) - 1, original_end=end, clamped_end=duration)
+
+
 def validate_transcript(tx, duration):
     if not isinstance(tx, list) or not tx:
         raise ValueError('Empty transcript; speech recognition did not produce a lecture')
@@ -602,8 +629,30 @@ def main(argv=None):
     visual.add_argument('--references', type=Path, required=True)
     visual.add_argument('--out', type=Path, required=True)
     visual.add_argument('--ocr-regions', action='store_true')
+    transcript = sub.add_parser('transcript', help='Prefer YouTube CC with an explicit AI review gate')
+    transcript_input = transcript.add_mutually_exclusive_group(required=True)
+    transcript_input.add_argument('--job', type=Path)
+    transcript_input.add_argument('--source', help='Create a direct-authoring job from YouTube or local video')
+    transcript.add_argument('--id')
+    transcript.add_argument('--title')
+    transcript.add_argument('--language', required=True)
+    transcript.add_argument('--review', type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.action == 'transcript':
+            command = [str(PYTHON), str(ROOT/'run.py'), str(ROOT/'transcript_source.py'),
+                       '--language', args.language]
+            if args.job:
+                command += ['--job', str(args.job.resolve())]
+            else:
+                source = args.source if urlparse(args.source).scheme in ('http', 'https') else str(Path(args.source).resolve())
+                command += ['--source', source]
+            for key in ('id', 'title'):
+                if getattr(args, key):
+                    command += ['--'+key, getattr(args, key)]
+            if args.review:
+                command += ['--review', str(args.review.resolve())]
+            return subprocess.call(command)
         if args.action == 'visual':
             command = [str(PYTHON), str(ROOT/'run.py'), str(ROOT/'visual_pipeline.py'),
                        '--job', str(args.job.resolve()), '--references', str(args.references.resolve()),
