@@ -167,6 +167,25 @@ test('playback follows the visible sentence rather than snapping a tall reading 
  sentence={getBoundingClientRect:()=>({top:450,bottom:520})};t.context.updateSpeaking(5.2);assert.equal(t.scrolls(),1,'next fully offscreen sentence is followed');
 });
 
+test('playback follows a sentence cut off at the bottom edge but not a tall one already near the top',()=>{
+ const t=transcript();t.range(0,6);
+ let sentence={getBoundingClientRect:()=>({top:360,bottom:430})};
+ const group={classList:{contains:()=>false},querySelector:()=>sentence};
+ t.rows.forEach(row=>row.closest=()=>group);
+ t.context.updateSpeaking(.5);assert.equal(t.scrolls(),1,'sentence whose first line peeks in at the bottom is followed');
+ sentence={getBoundingClientRect:()=>({top:100,bottom:700})};t.context.updateSpeaking(2.5);assert.equal(t.scrolls(),1,'tall sentence already starting near the top stays still');
+});
+
+test('playback entering another paragraph scrolls it like resuming follow, even when visible',()=>{
+ const t=transcript();t.range(0,6);
+ const visibleA={getBoundingClientRect:()=>({top:200,bottom:240})},visibleB={getBoundingClientRect:()=>({top:200,bottom:240})};
+ const groupA={classList:{contains:()=>false},querySelector:()=>visibleA},groupB={classList:{contains:()=>false},querySelector:()=>visibleB};
+ t.rows[0].closest=t.rows[1].closest=()=>groupA;t.rows[2].closest=()=>groupB;
+ t.context.updateSpeaking(.5);assert.equal(t.scrolls(),0,'first followed sentence that is visible stays still');
+ t.context.updateSpeaking(2.5);assert.equal(t.scrolls(),0,'next visible sentence in the same paragraph stays still');
+ t.context.updateSpeaking(5.2);assert.equal(t.scrolls(),1,'visible sentence in a new paragraph goes to the reading line');
+});
+
 test('one reading sentence spans original boundaries and pauses without repeated scrolls',()=>{
  const t=transcript();t.range(0,6);t.DATA.transcript[1].start=2.5;
  const sentence={dataset:{sentenceIds:'0,1'},getBoundingClientRect:()=>({top:450,bottom:550}),classList:{toggle(name,value){sentence[name]=value;}}};

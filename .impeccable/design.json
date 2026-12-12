@@ -1,0 +1,1182 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T16:35:01.962Z",
+  "title": "Design System: LectureThread reader (課脈)",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "usage": "Page, header, rail, notes and transcript.",
+        "canonical": "oklch(100% 0 0)",
+        "cssVar": "--paper",
+        "dark": "oklch(18.5% .013 272)",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(25% 0 0)",
+          "oklch(35% 0 0)",
+          "oklch(45% 0 0)",
+          "oklch(55% 0 0)",
+          "oklch(70% 0 0)",
+          "oklch(85% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "usage": "Slide pane, time chip, course-code box, table heads, 白話對照 backdrop.",
+        "canonical": "oklch(98.2% .004 272)",
+        "cssVar": "--surface",
+        "dark": "oklch(16.5% .012 272)",
+        "tonalRamp": [
+          "oklch(15% 0.002 272)",
+          "oklch(25% 0.003 272)",
+          "oklch(35% 0.004 272)",
+          "oklch(45% 0.004 272)",
+          "oklch(55% 0.004 272)",
+          "oklch(70% 0.003 272)",
+          "oklch(85% 0.002 272)",
+          "oklch(95% 0.001 272)"
+        ]
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "Raised",
+        "usage": "Floating panels: menu, tools card, help, popup, tooltip.",
+        "canonical": "oklch(100% 0 0)",
+        "cssVar": "--raised",
+        "dark": "oklch(22.5% .015 272)",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(25% 0 0)",
+          "oklch(35% 0 0)",
+          "oklch(45% 0 0)",
+          "oklch(55% 0 0)",
+          "oklch(70% 0 0)",
+          "oklch(85% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Active Card",
+        "usage": "Fill of the active section card.",
+        "canonical": "oklch(98.1% .006 272)",
+        "cssVar": "--card",
+        "dark": "oklch(21.5% .015 272)",
+        "tonalRamp": [
+          "oklch(15% 0.003 272)",
+          "oklch(25% 0.004 272)",
+          "oklch(35% 0.005 272)",
+          "oklch(45% 0.006 272)",
+          "oklch(55% 0.006 272)",
+          "oklch(70% 0.005 272)",
+          "oklch(85% 0.003 272)",
+          "oklch(95% 0.002 272)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "usage": "Body and heading text.",
+        "canonical": "oklch(23% .02 272)",
+        "cssVar": "--ink",
+        "dark": "oklch(94% .006 272)",
+        "tonalRamp": [
+          "oklch(15% 0.009 272)",
+          "oklch(25% 0.014 272)",
+          "oklch(35% 0.018 272)",
+          "oklch(45% 0.02 272)",
+          "oklch(55% 0.02 272)",
+          "oklch(70% 0.017 272)",
+          "oklch(85% 0.011 272)",
+          "oklch(95% 0.006 272)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "usage": "Secondary text, icons, quiet controls.",
+        "canonical": "oklch(46% .02 272)",
+        "cssVar": "--muted",
+        "dark": "oklch(77% .013 272)",
+        "tonalRamp": [
+          "oklch(15% 0.009 272)",
+          "oklch(25% 0.014 272)",
+          "oklch(35% 0.018 272)",
+          "oklch(45% 0.02 272)",
+          "oklch(55% 0.02 272)",
+          "oklch(70% 0.017 272)",
+          "oklch(85% 0.011 272)",
+          "oklch(95% 0.006 272)"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint",
+        "usage": "Field labels, placeholders, list markers, transcript times.",
+        "canonical": "oklch(52.5% .018 272)",
+        "cssVar": "--faint",
+        "dark": "oklch(68% .013 272)",
+        "tonalRamp": [
+          "oklch(15% 0.008 272)",
+          "oklch(25% 0.013 272)",
+          "oklch(35% 0.016 272)",
+          "oklch(45% 0.018 272)",
+          "oklch(55% 0.018 272)",
+          "oklch(70% 0.015 272)",
+          "oklch(85% 0.01 272)",
+          "oklch(95% 0.005 272)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "usage": "Region and row dividers, panel borders.",
+        "canonical": "oklch(92.6% .007 272)",
+        "cssVar": "--line",
+        "dark": "oklch(28.5% .015 272)",
+        "tonalRamp": [
+          "oklch(15% 0.003 272)",
+          "oklch(25% 0.005 272)",
+          "oklch(35% 0.006 272)",
+          "oklch(45% 0.007 272)",
+          "oklch(55% 0.007 272)",
+          "oklch(70% 0.006 272)",
+          "oklch(85% 0.004 272)",
+          "oklch(95% 0.002 272)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "usage": "Button, input, paging-arrow and rail-circle outlines.",
+        "canonical": "oklch(87.2% .011 272)",
+        "cssVar": "--line-strong",
+        "dark": "oklch(37% .018 272)",
+        "tonalRamp": [
+          "oklch(15% 0.005 272)",
+          "oklch(25% 0.008 272)",
+          "oklch(35% 0.01 272)",
+          "oklch(45% 0.011 272)",
+          "oklch(55% 0.011 272)",
+          "oklch(70% 0.009 272)",
+          "oklch(85% 0.006 272)",
+          "oklch(95% 0.003 272)"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash",
+        "usage": "Hover fill for quiet controls.",
+        "canonical": "oklch(96.5% .006 272)",
+        "cssVar": "--wash",
+        "dark": "oklch(25% .015 272)",
+        "tonalRamp": [
+          "oklch(15% 0.003 272)",
+          "oklch(25% 0.004 272)",
+          "oklch(35% 0.005 272)",
+          "oklch(45% 0.006 272)",
+          "oklch(55% 0.006 272)",
+          "oklch(70% 0.005 272)",
+          "oklch(85% 0.003 272)",
+          "oklch(95% 0.002 272)"
+        ]
+      },
+      "code-bg": {
+        "role": "neutral",
+        "displayName": "Code Ground",
+        "usage": "Behind inline code.",
+        "canonical": "oklch(95.6% .007 272)",
+        "cssVar": "--code-bg",
+        "dark": "oklch(27% .015 272)",
+        "tonalRamp": [
+          "oklch(15% 0.003 272)",
+          "oklch(25% 0.005 272)",
+          "oklch(35% 0.006 272)",
+          "oklch(45% 0.007 272)",
+          "oklch(55% 0.007 272)",
+          "oklch(70% 0.006 272)",
+          "oklch(85% 0.004 272)",
+          "oklch(95% 0.002 272)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Study Indigo",
+        "usage": "Links, slide tab, every ▶, search focus.",
+        "canonical": "oklch(51% .22 277)",
+        "cssVar": "--accent",
+        "dark": "oklch(74% .13 277)",
+        "tonalRamp": [
+          "oklch(15% 0.099 277)",
+          "oklch(25% 0.154 277)",
+          "oklch(35% 0.198 277)",
+          "oklch(45% 0.22 277)",
+          "oklch(55% 0.22 277)",
+          "oklch(70% 0.187 277)",
+          "oklch(85% 0.121 277)",
+          "oklch(95% 0.066 277)"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Study Indigo (text)",
+        "usage": "Current rail title, 第 N 章 badge, active time button.",
+        "canonical": "oklch(45% .2 277)",
+        "cssVar": "--accent-ink",
+        "dark": "oklch(81% .1 277)",
+        "tonalRamp": [
+          "oklch(15% 0.09 277)",
+          "oklch(25% 0.14 277)",
+          "oklch(35% 0.18 277)",
+          "oklch(45% 0.2 277)",
+          "oklch(55% 0.2 277)",
+          "oklch(70% 0.17 277)",
+          "oklch(85% 0.11 277)",
+          "oklch(95% 0.06 277)"
+        ]
+      },
+      "accent-fill": {
+        "role": "primary",
+        "displayName": "Indigo Fill",
+        "usage": "Pressed buttons, current chapter circle, switch on, 回到播放位置.",
+        "canonical": "oklch(51% .22 277)",
+        "cssVar": "--accent-fill",
+        "dark": "oklch(53% .2 277)",
+        "tonalRamp": [
+          "oklch(15% 0.099 277)",
+          "oklch(25% 0.154 277)",
+          "oklch(35% 0.198 277)",
+          "oklch(45% 0.22 277)",
+          "oklch(55% 0.22 277)",
+          "oklch(70% 0.187 277)",
+          "oklch(85% 0.121 277)",
+          "oklch(95% 0.066 277)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Indigo Fill Hover",
+        "usage": "Hover on indigo fills.",
+        "canonical": "oklch(46% .21 277)",
+        "cssVar": "--accent-hover",
+        "dark": "oklch(58% .2 277)",
+        "tonalRamp": [
+          "oklch(15% 0.095 277)",
+          "oklch(25% 0.147 277)",
+          "oklch(35% 0.189 277)",
+          "oklch(45% 0.21 277)",
+          "oklch(55% 0.21 277)",
+          "oklch(70% 0.178 277)",
+          "oklch(85% 0.116 277)",
+          "oklch(95% 0.063 277)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Indigo Border",
+        "usage": "Badge and 白話解說 borders, search focus ring.",
+        "canonical": "oklch(87% .06 277)",
+        "cssVar": "--accent-soft",
+        "dark": "oklch(42% .11 277)",
+        "tonalRamp": [
+          "oklch(15% 0.027 277)",
+          "oklch(25% 0.042 277)",
+          "oklch(35% 0.054 277)",
+          "oklch(45% 0.06 277)",
+          "oklch(55% 0.06 277)",
+          "oklch(70% 0.051 277)",
+          "oklch(85% 0.033 277)",
+          "oklch(95% 0.018 277)"
+        ]
+      },
+      "accent-tint": {
+        "role": "primary",
+        "displayName": "Indigo Tint",
+        "usage": "Badge, current rail row, next-chapter hover, 白話解說 cards.",
+        "canonical": "oklch(96.1% .024 277)",
+        "cssVar": "--accent-tint",
+        "dark": "oklch(26.5% .055 277)",
+        "tonalRamp": [
+          "oklch(15% 0.011 277)",
+          "oklch(25% 0.017 277)",
+          "oklch(35% 0.022 277)",
+          "oklch(45% 0.024 277)",
+          "oklch(55% 0.024 277)",
+          "oklch(70% 0.02 277)",
+          "oklch(85% 0.013 277)",
+          "oklch(95% 0.007 277)"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On Indigo",
+        "usage": "Text on indigo fills.",
+        "canonical": "oklch(99% .005 277)",
+        "cssVar": "--on-accent",
+        "dark": "oklch(99% .005 277)",
+        "tonalRamp": [
+          "oklch(15% 0.002 277)",
+          "oklch(25% 0.003 277)",
+          "oklch(35% 0.005 277)",
+          "oklch(45% 0.005 277)",
+          "oklch(55% 0.005 277)",
+          "oklch(70% 0.004 277)",
+          "oklch(85% 0.003 277)",
+          "oklch(95% 0.002 277)"
+        ]
+      },
+      "highlight": {
+        "role": "tertiary",
+        "displayName": "Link Wash",
+        "usage": "淺藍底 behind the transcript paragraph linked to the active section.",
+        "canonical": "oklch(96.4% .022 277)",
+        "cssVar": "--highlight",
+        "dark": "oklch(25.5% .045 277)",
+        "tonalRamp": [
+          "oklch(15% 0.01 277)",
+          "oklch(25% 0.015 277)",
+          "oklch(35% 0.02 277)",
+          "oklch(45% 0.022 277)",
+          "oklch(55% 0.022 277)",
+          "oklch(70% 0.019 277)",
+          "oklch(85% 0.012 277)",
+          "oklch(95% 0.007 277)"
+        ]
+      },
+      "speak": {
+        "role": "primary",
+        "displayName": "Playing Sentence",
+        "usage": "Text of the sentence being played.",
+        "canonical": "oklch(43% .2 277)",
+        "cssVar": "--speak",
+        "dark": "oklch(84% .1 277)",
+        "tonalRamp": [
+          "oklch(15% 0.09 277)",
+          "oklch(25% 0.14 277)",
+          "oklch(35% 0.18 277)",
+          "oklch(45% 0.2 277)",
+          "oklch(55% 0.2 277)",
+          "oklch(70% 0.17 277)",
+          "oklch(85% 0.11 277)",
+          "oklch(95% 0.06 277)"
+        ]
+      },
+      "speak-line": {
+        "role": "primary",
+        "displayName": "Playing Underline",
+        "usage": "Solid 2px underline of the playing sentence; landed-section outline.",
+        "canonical": "oklch(55% .21 277)",
+        "cssVar": "--speak-line",
+        "dark": "oklch(70% .15 277)",
+        "tonalRamp": [
+          "oklch(15% 0.095 277)",
+          "oklch(25% 0.147 277)",
+          "oklch(35% 0.189 277)",
+          "oklch(45% 0.21 277)",
+          "oklch(55% 0.21 277)",
+          "oklch(70% 0.178 277)",
+          "oklch(85% 0.116 277)",
+          "oklch(95% 0.063 277)"
+        ]
+      },
+      "peek": {
+        "role": "tertiary",
+        "displayName": "Peek",
+        "usage": "Hovered or peeked reading sentence.",
+        "canonical": "oklch(93.4% .042 277)",
+        "cssVar": "--peek",
+        "dark": "oklch(31% .065 277)",
+        "tonalRamp": [
+          "oklch(15% 0.019 277)",
+          "oklch(25% 0.029 277)",
+          "oklch(35% 0.038 277)",
+          "oklch(45% 0.042 277)",
+          "oklch(55% 0.042 277)",
+          "oklch(70% 0.036 277)",
+          "oklch(85% 0.023 277)",
+          "oklch(95% 0.013 277)"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Progress Green",
+        "usage": "Read checks, progress bar, follow dot.",
+        "canonical": "oklch(65% .17 150)",
+        "cssVar": "--green",
+        "dark": "oklch(72% .16 150)",
+        "tonalRamp": [
+          "oklch(15% 0.077 150)",
+          "oklch(25% 0.119 150)",
+          "oklch(35% 0.153 150)",
+          "oklch(45% 0.17 150)",
+          "oklch(55% 0.17 150)",
+          "oklch(70% 0.145 150)",
+          "oklch(85% 0.094 150)",
+          "oklch(95% 0.051 150)"
+        ]
+      },
+      "green-ink": {
+        "role": "secondary",
+        "displayName": "Progress Green (text)",
+        "usage": "自動跟隨中 label.",
+        "canonical": "oklch(49% .13 150)",
+        "cssVar": "--green-ink",
+        "dark": "oklch(79% .14 150)",
+        "tonalRamp": [
+          "oklch(15% 0.059 150)",
+          "oklch(25% 0.091 150)",
+          "oklch(35% 0.117 150)",
+          "oklch(45% 0.13 150)",
+          "oklch(55% 0.13 150)",
+          "oklch(70% 0.111 150)",
+          "oklch(85% 0.072 150)",
+          "oklch(95% 0.039 150)"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Tip Amber",
+        "usage": "Unread dot on the current chapter circle.",
+        "canonical": "oklch(75% .16 62)",
+        "cssVar": "--amber",
+        "dark": "oklch(79% .14 68)",
+        "tonalRamp": [
+          "oklch(15% 0.072 62)",
+          "oklch(25% 0.112 62)",
+          "oklch(35% 0.144 62)",
+          "oklch(45% 0.16 62)",
+          "oklch(55% 0.16 62)",
+          "oklch(70% 0.136 62)",
+          "oklch(85% 0.088 62)",
+          "oklch(95% 0.048 62)"
+        ]
+      },
+      "tip-bg": {
+        "role": "secondary",
+        "displayName": "Tip Card",
+        "usage": "Tip card fill.",
+        "canonical": "oklch(98.2% .03 80)",
+        "cssVar": "--tip-bg",
+        "dark": "oklch(23.5% .035 85)",
+        "tonalRamp": [
+          "oklch(15% 0.013 80)",
+          "oklch(25% 0.021 80)",
+          "oklch(35% 0.027 80)",
+          "oklch(45% 0.03 80)",
+          "oklch(55% 0.03 80)",
+          "oklch(70% 0.025 80)",
+          "oklch(85% 0.017 80)",
+          "oklch(95% 0.009 80)"
+        ]
+      },
+      "tip-line": {
+        "role": "secondary",
+        "displayName": "Tip Border",
+        "usage": "Tip card border.",
+        "canonical": "oklch(84% .11 78)",
+        "cssVar": "--tip-line",
+        "dark": "oklch(45% .08 75)",
+        "tonalRamp": [
+          "oklch(15% 0.05 78)",
+          "oklch(25% 0.077 78)",
+          "oklch(35% 0.099 78)",
+          "oklch(45% 0.11 78)",
+          "oklch(55% 0.11 78)",
+          "oklch(70% 0.093 78)",
+          "oklch(85% 0.061 78)",
+          "oklch(95% 0.033 78)"
+        ]
+      },
+      "tip-icon": {
+        "role": "secondary",
+        "displayName": "Tip Bulb",
+        "usage": "Bulb icon in tip cards.",
+        "canonical": "oklch(70% .16 65)",
+        "cssVar": "--tip-icon",
+        "dark": "oklch(81% .13 80)",
+        "tonalRamp": [
+          "oklch(15% 0.072 65)",
+          "oklch(25% 0.112 65)",
+          "oklch(35% 0.144 65)",
+          "oklch(45% 0.16 65)",
+          "oklch(55% 0.16 65)",
+          "oklch(70% 0.136 65)",
+          "oklch(85% 0.088 65)",
+          "oklch(95% 0.048 65)"
+        ]
+      },
+      "tip-code": {
+        "role": "secondary",
+        "displayName": "Tip Code",
+        "usage": "Inline code inside tip cards.",
+        "canonical": "oklch(94% .05 80)",
+        "cssVar": "--tip-code",
+        "dark": "oklch(30% .045 85)",
+        "tonalRamp": [
+          "oklch(15% 0.023 80)",
+          "oklch(25% 0.035 80)",
+          "oklch(35% 0.045 80)",
+          "oklch(45% 0.05 80)",
+          "oklch(55% 0.05 80)",
+          "oklch(70% 0.043 80)",
+          "oklch(85% 0.028 80)",
+          "oklch(95% 0.015 80)"
+        ]
+      },
+      "tip-ink": {
+        "role": "secondary",
+        "displayName": "Tip Text",
+        "usage": "Tip card text.",
+        "canonical": "oklch(38% .07 60)",
+        "cssVar": "--tip-ink",
+        "dark": "var(--ink)",
+        "tonalRamp": [
+          "oklch(15% 0.032 60)",
+          "oklch(25% 0.049 60)",
+          "oklch(35% 0.063 60)",
+          "oklch(45% 0.07 60)",
+          "oklch(55% 0.07 60)",
+          "oklch(70% 0.06 60)",
+          "oklch(85% 0.039 60)",
+          "oklch(95% 0.021 60)"
+        ]
+      },
+      "find": {
+        "role": "tertiary",
+        "displayName": "Find Yellow",
+        "usage": "Transcript search hits.",
+        "canonical": "oklch(92.5% .11 100)",
+        "cssVar": "--find",
+        "dark": "oklch(45% .09 95)",
+        "tonalRamp": [
+          "oklch(15% 0.05 100)",
+          "oklch(25% 0.077 100)",
+          "oklch(35% 0.099 100)",
+          "oklch(45% 0.11 100)",
+          "oklch(55% 0.11 100)",
+          "oklch(70% 0.093 100)",
+          "oklch(85% 0.061 100)",
+          "oklch(95% 0.033 100)"
+        ]
+      },
+      "find-now": {
+        "role": "tertiary",
+        "displayName": "Find Current",
+        "usage": "Current transcript search hit.",
+        "canonical": "oklch(84% .16 82)",
+        "cssVar": "--find-now",
+        "dark": "oklch(58% .13 82)",
+        "tonalRamp": [
+          "oklch(15% 0.072 82)",
+          "oklch(25% 0.112 82)",
+          "oklch(35% 0.144 82)",
+          "oklch(45% 0.16 82)",
+          "oklch(55% 0.16 82)",
+          "oklch(70% 0.136 82)",
+          "oklch(85% 0.088 82)",
+          "oklch(95% 0.048 82)"
+        ]
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Warning",
+        "usage": "Storage, save, video and quality notices.",
+        "canonical": "oklch(50% .12 55)",
+        "cssVar": "--warn",
+        "dark": "oklch(81% .1 75)",
+        "tonalRamp": [
+          "oklch(15% 0.054 55)",
+          "oklch(25% 0.084 55)",
+          "oklch(35% 0.108 55)",
+          "oklch(45% 0.12 55)",
+          "oklch(55% 0.12 55)",
+          "oklch(70% 0.102 55)",
+          "oklch(85% 0.066 55)",
+          "oklch(95% 0.036 55)"
+        ]
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Focus",
+        "usage": "2px focus outline.",
+        "canonical": "oklch(58% .2 277)",
+        "cssVar": "--focus",
+        "dark": "oklch(74% .14 277)",
+        "tonalRamp": [
+          "oklch(15% 0.09 277)",
+          "oklch(25% 0.14 277)",
+          "oklch(35% 0.18 277)",
+          "oklch(45% 0.2 277)",
+          "oklch(55% 0.2 277)",
+          "oklch(70% 0.17 277)",
+          "oklch(85% 0.11 277)",
+          "oklch(95% 0.06 277)"
+        ]
+      },
+      "selection": {
+        "role": "neutral",
+        "displayName": "Selection",
+        "usage": "Text selection.",
+        "canonical": "oklch(90% .05 277)",
+        "cssVar": "--selection",
+        "dark": "oklch(38% .09 277)",
+        "tonalRamp": [
+          "oklch(15% 0.023 277)",
+          "oklch(25% 0.035 277)",
+          "oklch(35% 0.045 277)",
+          "oklch(45% 0.05 277)",
+          "oklch(55% 0.05 277)",
+          "oklch(70% 0.043 277)",
+          "oklch(85% 0.028 277)",
+          "oklch(95% 0.015 277)"
+        ]
+      },
+      "grip": {
+        "role": "neutral",
+        "displayName": "Grip",
+        "usage": "Drag-divider grips.",
+        "canonical": "oklch(72% .012 272)",
+        "cssVar": "--grip",
+        "dark": "oklch(50% .014 272)",
+        "tonalRamp": [
+          "oklch(15% 0.005 272)",
+          "oklch(25% 0.008 272)",
+          "oklch(35% 0.011 272)",
+          "oklch(45% 0.012 272)",
+          "oklch(55% 0.012 272)",
+          "oklch(70% 0.01 272)",
+          "oklch(85% 0.007 272)",
+          "oklch(95% 0.004 272)"
+        ]
+      },
+      "scrollbar": {
+        "role": "neutral",
+        "displayName": "Scrollbar",
+        "usage": "Thin scrollbar thumbs.",
+        "canonical": "oklch(83% .008 272)",
+        "cssVar": "--scrollbar",
+        "dark": "oklch(40% .014 272)",
+        "tonalRamp": [
+          "oklch(15% 0.004 272)",
+          "oklch(25% 0.006 272)",
+          "oklch(35% 0.007 272)",
+          "oklch(45% 0.008 272)",
+          "oklch(55% 0.008 272)",
+          "oklch(70% 0.007 272)",
+          "oklch(85% 0.004 272)",
+          "oklch(95% 0.002 272)"
+        ]
+      },
+      "media-bg": {
+        "role": "neutral",
+        "displayName": "Video Black",
+        "usage": "Behind video and the YouTube player.",
+        "canonical": "oklch(14% .01 272)",
+        "cssVar": "--media-bg",
+        "dark": "oklch(9% .005 272)",
+        "tonalRamp": [
+          "oklch(15% 0.005 272)",
+          "oklch(25% 0.007 272)",
+          "oklch(35% 0.009 272)",
+          "oklch(45% 0.01 272)",
+          "oklch(55% 0.01 272)",
+          "oklch(70% 0.009 272)",
+          "oklch(85% 0.006 272)",
+          "oklch(95% 0.003 272)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "chapter-title": {
+        "displayName": "Chapter Title",
+        "purpose": "Chapter name beside the 第 N 章 badge."
+      },
+      "chapter-title-narrow": {
+        "displayName": "Chapter Title (narrow)",
+        "purpose": "Chapter title when the notes column is 440px or narrower."
+      },
+      "section-title": {
+        "displayName": "Section Title",
+        "purpose": "Notes sections with （一） counters."
+      },
+      "chapter-badge": {
+        "displayName": "Chapter Badge",
+        "purpose": "第 N 章 / 總覽 / 畫面 badge; 15px when narrow."
+      },
+      "notes-body": {
+        "displayName": "Notes Body",
+        "purpose": "Markdown lecture notes, 72ch; 16px on phones."
+      },
+      "header-chapter": {
+        "displayName": "Header Chapter",
+        "purpose": "Chapter title in the top bar; 15px on phones."
+      },
+      "transcript-body": {
+        "displayName": "Transcript Body",
+        "purpose": "Transcript paragraphs; 15px on phones."
+      },
+      "panel-title": {
+        "displayName": "Panel Title",
+        "purpose": "閱讀稿 bar title, help title, next-chapter title."
+      },
+      "small-heading": {
+        "displayName": "Small Heading",
+        "purpose": "Notes h3."
+      },
+      "compact-body": {
+        "displayName": "Compact Body",
+        "purpose": "白話對照 reading boxes, caution heading."
+      },
+      "table": {
+        "displayName": "Table",
+        "purpose": "Notes tables, 白話對照 translation boxes."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Outline buttons, slide tab, 播放此章."
+      },
+      "menu": {
+        "displayName": "Menu",
+        "purpose": "Menu items, inputs, rail titles, paging bar."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Chapter meta line, transcript hint, follow state, help subheads."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Time chips, ▶ time buttons, gutter times, counts; tabular."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Text buttons, end rule, small tools."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Paragraph tools, rail group labels, kbd."
+      },
+      "field-label": {
+        "displayName": "Field Label",
+        "purpose": "課程 / 第 N 章 captions above header values."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Utterance times and quality notes."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Inline code at .88em."
+      }
+    },
+    "darkTheme": {
+      "selectors": [
+        ":root[data-theme=dark]",
+        "@media(prefers-color-scheme:dark){:root:not([data-theme=light])}"
+      ],
+      "tokens": {
+        "paper": "oklch(18.5% .013 272)",
+        "surface": "oklch(16.5% .012 272)",
+        "raised": "oklch(22.5% .015 272)",
+        "card": "oklch(21.5% .015 272)",
+        "ink": "oklch(94% .006 272)",
+        "muted": "oklch(77% .013 272)",
+        "faint": "oklch(68% .013 272)",
+        "line": "oklch(28.5% .015 272)",
+        "line-strong": "oklch(37% .018 272)",
+        "accent": "oklch(74% .13 277)",
+        "accent-ink": "oklch(81% .1 277)",
+        "accent-fill": "oklch(53% .2 277)",
+        "accent-hover": "oklch(58% .2 277)",
+        "accent-soft": "oklch(42% .11 277)",
+        "accent-tint": "oklch(26.5% .055 277)",
+        "on-accent": "oklch(99% .005 277)",
+        "green": "oklch(72% .16 150)",
+        "green-ink": "oklch(79% .14 150)",
+        "amber": "oklch(79% .14 68)",
+        "wash": "oklch(25% .015 272)",
+        "highlight": "oklch(25.5% .045 277)",
+        "speak": "oklch(84% .1 277)",
+        "speak-line": "oklch(70% .15 277)",
+        "peek": "oklch(31% .065 277)",
+        "tip-bg": "oklch(23.5% .035 85)",
+        "tip-line": "oklch(45% .08 75)",
+        "tip-ink": "var(--ink)",
+        "tip-icon": "oklch(81% .13 80)",
+        "tip-code": "oklch(30% .045 85)",
+        "code-bg": "oklch(27% .015 272)",
+        "find": "oklch(45% .09 95)",
+        "find-now": "oklch(58% .13 82)",
+        "warn": "oklch(81% .1 75)",
+        "focus": "oklch(74% .14 277)",
+        "selection": "oklch(38% .09 277)",
+        "grip": "oklch(50% .014 272)",
+        "scrollbar": "oklch(40% .014 272)",
+        "shadow": "oklch(0% 0 0 / .4)",
+        "shadow-strong": "oklch(0% 0 0 / .55)",
+        "backdrop": "oklch(0% 0 0 / .85)",
+        "media-bg": "oklch(9% .005 272)"
+      },
+      "note": "Dark mode swaps token values only; both selectors carry identical lists. The pull-tab arrow has a per-theme data-URI copy. Slide images are dimmed with filter:brightness(.86)."
+    },
+    "radii": [
+      {
+        "name": "radius-sm",
+        "value": "6px",
+        "purpose": "Menu items, inline code, kbd, course-code box, sentence peeks."
+      },
+      {
+        "name": "radius",
+        "value": "8px",
+        "purpose": "Buttons, icon buttons, inputs, time chips, ▶ time buttons, badge, tables, tooltip."
+      },
+      {
+        "name": "radius-lg",
+        "value": "12px",
+        "purpose": "Section and tip cards, rail rows, transcript paragraphs, slide picture, panels."
+      },
+      {
+        "name": "radius-pill",
+        "value": "999px",
+        "purpose": "Switch track, progress track, drag grips only."
+      },
+      {
+        "name": "circle",
+        "value": "50%",
+        "purpose": "Rail numbers, paging arrows, status dots, switch knob."
+      }
+    ],
+    "shadows": [
+      {
+        "name": "shadow-token",
+        "value": "light oklch(30% .04 272 / .09); dark oklch(0% 0 0 / .4)",
+        "purpose": "--shadow, for resting lift."
+      },
+      {
+        "name": "shadow-strong-token",
+        "value": "light oklch(25% .04 272 / .16); dark oklch(0% 0 0 / .55)",
+        "purpose": "--shadow-strong, for floating layers."
+      },
+      {
+        "name": "button",
+        "value": "0 1px 2px var(--shadow)",
+        "purpose": "Resting outline buttons."
+      },
+      {
+        "name": "card",
+        "value": "0 1px 3px var(--shadow)",
+        "purpose": "Active section card, next-chapter card."
+      },
+      {
+        "name": "paging",
+        "value": "0 2px 8px var(--shadow)",
+        "purpose": "Round paging arrows."
+      },
+      {
+        "name": "slide",
+        "value": "0 10px 28px var(--shadow), 0 1px 3px var(--shadow)",
+        "purpose": "The slide picture."
+      },
+      {
+        "name": "menu",
+        "value": "0 16px 40px var(--shadow-strong)",
+        "purpose": "⋯ menu and transcript tools card."
+      },
+      {
+        "name": "help",
+        "value": "0 20px 50px var(--shadow-strong)",
+        "purpose": "Help panel."
+      },
+      {
+        "name": "popup",
+        "value": "0 14px 36px var(--shadow-strong), 0 2px 6px var(--shadow)",
+        "purpose": "Original-words popup."
+      },
+      {
+        "name": "tooltip",
+        "value": "0 10px 28px var(--shadow-strong)",
+        "purpose": "Paging-arrow title tooltip."
+      },
+      {
+        "name": "return",
+        "value": "0 6px 18px var(--shadow-strong)",
+        "purpose": "回到播放位置 button."
+      },
+      {
+        "name": "drawer",
+        "value": "12px 0 32px var(--shadow-strong)",
+        "purpose": "Phone chapter drawer."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px var(--accent-soft)",
+        "purpose": "Search field focus."
+      }
+    ],
+    "motion": [
+      {
+        "name": "rail",
+        "value": "grid-template-columns .2s ease-out",
+        "purpose": "Rail expand/collapse; enabled after first paint (body.nav-ready)."
+      },
+      {
+        "name": "control",
+        "value": ".15s ease-out",
+        "purpose": "Button fills, borders, switch, grips, paging arrows."
+      },
+      {
+        "name": "section-activate",
+        "value": "background-color, border-color, box-shadow .18s ease-out",
+        "purpose": "Active section card."
+      },
+      {
+        "name": "transcript-link",
+        "value": "320ms ease-out",
+        "purpose": "Linked paragraph fill and playing-sentence underline."
+      },
+      {
+        "name": "peek",
+        "value": "background-color .12s ease-out",
+        "purpose": "Reading-sentence hover/peek."
+      },
+      {
+        "name": "progress",
+        "value": "width .3s ease-out",
+        "purpose": "Rail progress bar."
+      },
+      {
+        "name": "landed",
+        "value": "outline-color 1.6s",
+        "purpose": "Section outline after jumping from 白話對照."
+      },
+      {
+        "name": "fullscreen-header",
+        "value": "transform .2s ease",
+        "purpose": "Header slides down from its pull tab in browser fullscreen."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition:none; animation:none; scroll-behavior:auto",
+        "purpose": "prefers-reduced-motion removes all motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "min-width:1361px",
+        "note": "All header cells; rail expanded unless collapsed by the reader."
+      },
+      {
+        "name": "laptop",
+        "value": "max-width:1360px",
+        "note": "Rail collapsed by default; header time chip drops while the rail is expanded."
+      },
+      {
+        "name": "tablet",
+        "value": "max-width:1100px",
+        "note": "Drop 課程 field, hint and bar chip; paging bar; gutter folds."
+      },
+      {
+        "name": "explain-narrow",
+        "value": "max-width:820px",
+        "note": "白話對照 single column."
+      },
+      {
+        "name": "phone",
+        "value": "max-width:800px",
+        "note": "52px header, drawer with scrim, stacked slide/notes."
+      },
+      {
+        "name": "notes-480",
+        "value": "@container notes (max-width:480px)",
+        "note": "Section actions under the heading."
+      },
+      {
+        "name": "notes-440",
+        "value": "@container notes (max-width:440px)",
+        "note": "Badge over a 21px title."
+      },
+      {
+        "name": "coarse",
+        "value": "pointer:coarse",
+        "note": "44px minimum targets."
+      }
+    ],
+    "layout": {
+      "sideWidth": "272px",
+      "sideWidthCollapsed": "64px",
+      "headerHeight": "60px",
+      "headerHeightPhone": "52px",
+      "mediaShare": ".45",
+      "mediaDivider": "14px",
+      "transcriptDivider": "12px",
+      "transcriptHeight": "34% (44% phones)",
+      "notesPadding": "28px 76px 72px 40px",
+      "notesMeasure": "72ch + 46px",
+      "transcriptMeasure": "62em",
+      "transcriptGutter": "150px",
+      "drawerWidth": "min(320px,86vw)"
+    },
+    "icons": {
+      "source": "reader.js svgIcon",
+      "grid": "24px",
+      "stroke": "1.8",
+      "set": [
+        "rail",
+        "more",
+        "play",
+        "next",
+        "close",
+        "search",
+        "clock",
+        "sparkles",
+        "book",
+        "slides",
+        "file",
+        "hide",
+        "restore",
+        "expand",
+        "pen",
+        "video",
+        "help"
+      ],
+      "masks": [
+        "--check-mark",
+        "--bulb"
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "Header Buttons",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Quiet outline buttons with a stroke icon; pressed or open fills with indigo.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-btn\" type=\"button\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10 3.5 11.6 8a2 2 0 0 0 1.3 1.3l4.6 1.6-4.6 1.6a2 2 0 0 0-1.3 1.3L10 18.5l-1.6-4.7a2 2 0 0 0-1.3-1.3L2.5 10.9l4.6-1.6A2 2 0 0 0 8.4 8z\"/><path d=\"M18.5 3v4M16.5 5h4M19 16v3M17.5 17.5h3\"/></svg>白話對照</button><button class=\"ds-btn\" type=\"button\" aria-pressed=\"true\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 5.5h5.5A3.5 3.5 0 0 1 12 9v11a2.5 2.5 0 0 0-2.5-2.5H3z\"/><path d=\"M21 5.5h-5.5A3.5 3.5 0 0 0 12 9v11a2.5 2.5 0 0 1 2.5-2.5H21z\"/></svg>閱讀稿</button></div>",
+      "css": ".ds-row{display:flex;gap:10px;font-family:var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif)} .ds-ic{width:17px;height:17px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .ds-btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border:1px solid var(--line-strong, oklch(87.2% .011 272));border-radius:var(--radius, 8px);background:var(--paper, oklch(100% 0 0));color:var(--ink, oklch(23% .02 272));font:700 14px/1.4 var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif);box-shadow:0 1px 2px var(--shadow, oklch(30% .04 272 / .09));cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out,color .15s ease-out} .ds-btn:hover{background:var(--wash, oklch(96.5% .006 272))} .ds-btn:focus-visible{outline:2px solid var(--focus, oklch(58% .2 277));outline-offset:2px} .ds-btn:active{background:var(--wash, oklch(96.5% .006 272))} .ds-btn[aria-pressed=true]{background:var(--accent-fill, oklch(51% .22 277));border-color:var(--accent-fill, oklch(51% .22 277));color:var(--on-accent, oklch(99% .005 277))} .ds-btn[aria-pressed=true]:hover{background:var(--accent-hover, oklch(46% .21 277));border-color:var(--accent-hover, oklch(46% .21 277))}"
+    },
+    {
+      "name": "Time Chip and ▶ Time Button",
+      "kind": "chip",
+      "refersTo": "time-play",
+      "description": "Read-only clock chip versus the play-from-here button; the active section tints the button indigo.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-chip\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/></svg>02:15–05:51</span><button class=\"ds-tp\" type=\"button\"><svg class=\"ds-play\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6.5 4v16l13.5-8z\"/></svg>02:15</button><button class=\"ds-tp is-active\" type=\"button\"><svg class=\"ds-play\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6.5 4v16l13.5-8z\"/></svg>03:35</button></div>",
+      "css": ".ds-row{display:flex;align-items:center;gap:10px} .ds-ic{width:17px;height:17px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .ds-play{width:12px;height:12px;fill:var(--accent, oklch(51% .22 277));stroke:none} .ds-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--line, oklch(92.6% .007 272));border-radius:var(--radius, 8px);background:var(--surface, oklch(98.2% .004 272));color:var(--muted, oklch(46% .02 272));font:500 13px/1 var(--num, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,sans-serif);font-variant-numeric:tabular-nums} .ds-chip .ds-ic{width:15px;height:15px} .ds-tp{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px 0 10px;border:1px solid var(--line-strong, oklch(87.2% .011 272));border-radius:var(--radius, 8px);background:var(--paper, oklch(100% 0 0));color:var(--muted, oklch(46% .02 272));font:500 13px/1 var(--num, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,sans-serif);font-variant-numeric:tabular-nums;cursor:pointer} .ds-tp:hover{border-color:var(--accent, oklch(51% .22 277));color:var(--accent-ink, oklch(45% .2 277))} .ds-tp:focus-visible{outline:2px solid var(--focus, oklch(58% .2 277));outline-offset:2px} .ds-tp:active{background:var(--wash, oklch(96.5% .006 272))} .ds-tp.is-active{border-color:var(--accent-soft, oklch(87% .06 277));color:var(--accent-ink, oklch(45% .2 277))}"
+    },
+    {
+      "name": "Chapter Rail",
+      "kind": "nav",
+      "refersTo": "rail-row-current",
+      "description": "Rail rows with numbered circles: read (green check), now (indigo, amber dot while unread), not yet (outline).",
+      "html": "<nav class=\"ds-rail\"><button class=\"ds-seg is-read\" type=\"button\"><i class=\"ds-b\">1</i><span>從GFS到key-value store</span></button><button class=\"ds-seg\" type=\"button\" aria-current=\"true\"><i class=\"ds-b\">2</i><span>Key就是index：從inode number到key-value database</span></button><button class=\"ds-seg\" type=\"button\"><i class=\"ds-b\">3</i><span>put與get：介面、兩種擺放方式與scalability</span></button><div class=\"ds-track\"><i style=\"width:14%\"></i></div></nav>",
+      "css": ".ds-rail{width:248px;padding:12px;background:var(--paper, oklch(100% 0 0));border-right:1px solid var(--line, oklch(92.6% .007 272));font-family:var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif)} .ds-seg{display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;align-items:start;width:100%;padding:7px 8px;border:0;border-radius:var(--radius-lg, 12px);background:transparent;color:var(--ink, oklch(23% .02 272));font:400 13.5px/1.45 var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif);text-align:left;cursor:pointer} .ds-seg span{padding-top:6px} .ds-seg:hover{background:var(--wash, oklch(96.5% .006 272))} .ds-seg:focus-visible{outline:2px solid var(--focus, oklch(58% .2 277));outline-offset:2px} .ds-seg:active{background:var(--wash, oklch(96.5% .006 272))} .ds-b{position:relative;display:inline-grid;place-items:center;width:32px;height:32px;border:1px solid var(--line-strong, oklch(87.2% .011 272));border-radius:50%;background:var(--paper, oklch(100% 0 0));color:var(--muted, oklch(46% .02 272));font:600 13px/1 var(--num, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,sans-serif);font-style:normal;font-variant-numeric:tabular-nums} .ds-seg.is-read .ds-b{color:var(--ink, oklch(23% .02 272))} .ds-seg.is-read .ds-b::after{content:\"\";position:absolute;top:-4px;right:-5px;width:14px;height:14px;background:var(--green, oklch(65% .17 150));-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m4.5 12.5 5 5 10-11' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\") center/contain no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m4.5 12.5 5 5 10-11' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\") center/contain no-repeat} .ds-seg[aria-current=true]{background:var(--accent-tint, oklch(96.1% .024 277))} .ds-seg[aria-current=true] span{color:var(--accent-ink, oklch(45% .2 277));font-weight:700} .ds-seg[aria-current=true] .ds-b{background:var(--accent-fill, oklch(51% .22 277));border-color:var(--accent-fill, oklch(51% .22 277));color:var(--on-accent, oklch(99% .005 277))} .ds-seg[aria-current=true]:not(.is-read) .ds-b::after{content:\"\";position:absolute;top:-1px;right:-2px;width:10px;height:10px;border:2px solid var(--paper, oklch(100% 0 0));border-radius:50%;background:var(--amber, oklch(75% .16 62))} .ds-track{height:5px;margin:14px 8px 0;overflow:hidden;border-radius:var(--radius-pill, 999px);background:var(--line, oklch(92.6% .007 272))} .ds-track i{display:block;height:100%;border-radius:inherit;background:var(--green, oklch(65% .17 150))}"
+    },
+    {
+      "name": "Chapter Opener",
+      "kind": "custom",
+      "refersTo": "chapter-badge",
+      "description": "第 N 章 badge beside the 24px chapter title, with the meta line and 播放此章.",
+      "html": "<div class=\"ds-head\"><span class=\"ds-qno\">第 2 章</span><span class=\"ds-title\">Key就是index：從inode number到key-value database</span><div class=\"ds-meta\"><button class=\"ds-link\" type=\"button\"><svg class=\"ds-play\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6.5 4v16l13.5-8z\"/></svg>播放此章</button></div></div>",
+      "css": ".ds-play{width:12px;height:12px;fill:var(--accent, oklch(51% .22 277));stroke:none} .ds-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:6px 16px;max-width:560px;padding:0 0 18px;border-bottom:1px solid var(--line, oklch(92.6% .007 272));font-family:var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif);color:var(--ink, oklch(23% .02 272))} .ds-qno{display:inline-flex;align-items:center;height:40px;padding:0 13px;border:1px solid var(--accent-soft, oklch(87% .06 277));border-radius:var(--radius, 8px);background:var(--accent-tint, oklch(96.1% .024 277));color:var(--accent-ink, oklch(45% .2 277));font:700 17px/1 var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif);white-space:nowrap} .ds-title{padding-top:2px;font-size:24px;font-weight:700;line-height:1.4;letter-spacing:-.005em;text-wrap:balance} .ds-meta{grid-column:2;display:flex;gap:6px 18px;font-size:13px;color:var(--muted, oklch(46% .02 272))} .ds-link{display:inline-flex;align-items:center;gap:6px;padding:4px 0;border:0;background:transparent;color:var(--accent, oklch(51% .22 277));font:700 14px var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif);cursor:pointer} .ds-link:hover{color:var(--accent-ink, oklch(45% .2 277));text-decoration:underline;text-underline-offset:3px} .ds-link:focus-visible{outline:2px solid var(--focus, oklch(58% .2 277));outline-offset:2px} .ds-link:active{color:var(--accent-ink, oklch(45% .2 277))}"
+    },
+    {
+      "name": "Section Card with Tip",
+      "kind": "card",
+      "refersTo": "section-card-active",
+      "description": "Active notes section card with its ▶ time and 白話講解 actions, holding an amber tip card.",
+      "html": "<section class=\"ds-lesson\"><div class=\"ds-lh\"><h2>（一）對照：file system 怎麼用 inode number 找資料</h2><div class=\"ds-acts\"><button class=\"ds-tp\" type=\"button\"><svg class=\"ds-play\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6.5 4v16l13.5-8z\"/></svg>02:15</button><button class=\"ds-ex\" type=\"button\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10 3.5 11.6 8a2 2 0 0 0 1.3 1.3l4.6 1.6-4.6 1.6a2 2 0 0 0-1.3 1.3L10 18.5l-1.6-4.7a2 2 0 0 0-1.3-1.3L2.5 10.9l4.6-1.6A2 2 0 0 0 8.4 8z\"/><path d=\"M18.5 3v4M16.5 5h4M19 16v3M17.5 17.5h3\"/></svg>白話講解</button></div></div><p>在 file system 裡，<strong>inode number 本身就像一個 index</strong>（索引）。</p><blockquote class=\"ds-tip\"><strong>整理補充</strong>：inode 20 距離起點 <code>20 × 256 = 5,120 B</code>。</blockquote></section>",
+      "css": ".ds-ic{width:17px;height:17px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .ds-play{width:12px;height:12px;fill:var(--accent, oklch(51% .22 277));stroke:none} .ds-lesson{max-width:620px;padding:20px 22px 22px;border:1px solid var(--line, oklch(92.6% .007 272));border-radius:var(--radius-lg, 12px);background:var(--card, oklch(98.1% .006 272));box-shadow:0 1px 3px var(--shadow, oklch(30% .04 272 / .09));color:var(--ink, oklch(23% .02 272));font:400 16.5px/1.9 var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif)} .ds-lesson p{margin:0 0 .85em} .ds-lesson strong{font-weight:700} .ds-lh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;margin:0 0 10px} .ds-lh h2{margin:0;font-size:18px;font-weight:700;line-height:1.55} .ds-acts{display:flex;gap:6px} .ds-tp{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px 0 10px;border:1px solid var(--accent-soft, oklch(87% .06 277));border-radius:var(--radius, 8px);background:var(--paper, oklch(100% 0 0));color:var(--accent-ink, oklch(45% .2 277));font:500 13px/1 var(--num, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,sans-serif);cursor:pointer} .ds-tp:hover{border-color:var(--accent, oklch(51% .22 277))} .ds-tp:focus-visible,.ds-ex:focus-visible{outline:2px solid var(--focus, oklch(58% .2 277));outline-offset:2px} .ds-ex{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 6px;border:0;border-radius:var(--radius, 8px);background:transparent;color:var(--accent, oklch(51% .22 277));font:700 13px var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif);cursor:pointer} .ds-ex .ds-ic{width:15px;height:15px} .ds-ex:hover,.ds-ex:active{background:var(--accent-tint, oklch(96.1% .024 277));color:var(--accent-ink, oklch(45% .2 277))} .ds-tip{position:relative;margin:1.1em 0 0;padding:.85em 1.1em .85em 3.1em;border:1px solid var(--tip-line, oklch(84% .11 78));border-radius:var(--radius-lg, 12px);background:var(--tip-bg, oklch(98.2% .03 80));color:var(--tip-ink, oklch(38% .07 60))} .ds-tip::before{content:\"\";position:absolute;left:1em;top:1.05em;width:1.3em;height:1.3em;background:var(--tip-icon, oklch(70% .16 65));-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21.5h4'/%3E%3Cpath d='M12 2.5a6.5 6.5 0 0 0-4 11.6c.7.6 1 1.4 1 2.2V17h6v-.7c0-.8.4-1.6 1-2.2a6.5 6.5 0 0 0-4-11.6z'/%3E%3C/svg%3E\") center/contain no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21.5h4'/%3E%3Cpath d='M12 2.5a6.5 6.5 0 0 0-4 11.6c.7.6 1 1.4 1 2.2V17h6v-.7c0-.8.4-1.6 1-2.2a6.5 6.5 0 0 0-4-11.6z'/%3E%3C/svg%3E\") center/contain no-repeat} .ds-tip code{padding:.12em .4em;border-radius:var(--radius-sm, 6px);background:var(--tip-code, oklch(94% .05 80));font:.88em Consolas,\"Cascadia Mono\",ui-monospace,monospace}"
+    },
+    {
+      "name": "Transcript Bar and Linked Paragraph",
+      "kind": "custom",
+      "refersTo": "transcript-linked",
+      "description": "Sticky transcript bar with follow state and search, over a time-gutter paragraph linked to the active section.",
+      "html": "<div class=\"ds-tr\"><div class=\"ds-bar\"><h2><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 3.5H5.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V12\"/><path d=\"M17.8 3.2a2 2 0 0 1 2.9 2.9L12 14.8l-3.8 1 1-3.8z\"/></svg>閱讀稿</h2><span class=\"ds-n\">對應 19 句</span><span class=\"ds-follow\">自動跟隨中</span><label class=\"ds-find\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m20 20-4.2-4.2\"/></svg><input type=\"search\" placeholder=\"搜尋閱讀稿\"></label></div><div class=\"ds-g\"><div class=\"ds-gt\"><time>02:12–03:35</time></div><p class=\"ds-text\">前面講到的 file system，<span class=\"ds-speak\">有點像是給你一個 inode number</span>，你從這個 number 去推算它所在的<mark class=\"ds-hit\">位置</mark>。</p></div></div>",
+      "css": ".ds-ic{width:17px;height:17px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .ds-tr{max-width:760px;background:var(--paper, oklch(100% 0 0));color:var(--ink, oklch(23% .02 272));font-family:var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif)} .ds-bar{display:flex;align-items:center;gap:6px 14px;min-height:56px;padding:6px 18px;border-bottom:1px solid var(--line, oklch(92.6% .007 272))} .ds-bar h2{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:16px;font-weight:700} .ds-bar h2 .ds-ic{width:19px;height:19px;color:var(--muted, oklch(46% .02 272))} .ds-n{font:500 13px var(--num, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,sans-serif);font-variant-numeric:tabular-nums;color:var(--muted, oklch(46% .02 272))} .ds-follow{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;color:var(--green-ink, oklch(49% .13 150))} .ds-follow::before{content:\"\";width:8px;height:8px;border-radius:50%;background:var(--green, oklch(65% .17 150))} .ds-find{position:relative;display:flex;align-items:center;margin-left:auto;width:200px} .ds-find .ds-ic{position:absolute;left:11px;width:16px;height:16px;color:var(--faint, oklch(52.5% .018 272))} .ds-find input{width:100%;height:36px;padding:0 10px 0 34px;border:1px solid var(--line-strong, oklch(87.2% .011 272));border-radius:var(--radius, 8px);background:var(--paper, oklch(100% 0 0));color:var(--ink, oklch(23% .02 272));font:13.5px var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif)} .ds-find input:hover{border-color:var(--accent-soft, oklch(87% .06 277))} .ds-find input:focus{outline:none;border-color:var(--accent, oklch(51% .22 277));box-shadow:0 0 0 3px var(--accent-soft, oklch(87% .06 277))} .ds-find input:focus-visible{outline:2px solid var(--focus, oklch(58% .2 277));outline-offset:1px} .ds-g{display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:24px;padding:10px 18px} .ds-gt{padding-top:16px;text-align:right} .ds-gt time{font:500 13px var(--num, \"Segoe UI Variable Text\",\"Segoe UI\",system-ui,sans-serif);font-variant-numeric:tabular-nums;color:var(--faint, oklch(52.5% .018 272))} .ds-text{margin:0;padding:10px 14px;border-radius:var(--radius-lg, 12px);background:var(--highlight, oklch(96.4% .022 277));font-size:16px;line-height:2.1} .ds-speak{color:var(--speak, oklch(43% .2 277));text-decoration:underline;text-decoration-color:var(--speak-line, oklch(55% .21 277));text-decoration-thickness:2px;text-underline-offset:6px} .ds-hit{background:var(--find, oklch(92.5% .11 100));color:inherit}"
+    },
+    {
+      "name": "Paging Arrows",
+      "kind": "nav",
+      "refersTo": "paging-arrow",
+      "description": "Round chapter arrows in the notes margin; indigo on hover, faded when disabled.",
+      "html": "<div class=\"ds-paging\"><button class=\"ds-arrow\" type=\"button\" aria-label=\"上一章\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m15 6-6 6 6 6\"/></svg></button><button class=\"ds-arrow\" type=\"button\" aria-label=\"下一章\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m9 6 6 6-6 6\"/></svg></button><button class=\"ds-arrow\" type=\"button\" disabled aria-label=\"下一章\"><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m9 6 6 6-6 6\"/></svg></button></div>",
+      "css": ".ds-paging{display:flex;flex-direction:column;gap:10px} .ds-arrow{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line-strong, oklch(87.2% .011 272));border-radius:50%;background:var(--paper, oklch(100% 0 0));color:var(--muted, oklch(46% .02 272));box-shadow:0 2px 8px var(--shadow, oklch(30% .04 272 / .09));cursor:pointer;transition:border-color .15s ease-out,color .15s ease-out} .ds-arrow svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round} .ds-arrow:not(:disabled):hover,.ds-arrow:not(:disabled):active{border-color:var(--accent, oklch(51% .22 277));color:var(--accent, oklch(51% .22 277))} .ds-arrow:focus-visible{outline:2px solid var(--focus, oklch(58% .2 277));outline-offset:2px} .ds-arrow:disabled{border-color:var(--line, oklch(92.6% .007 272));color:var(--line-strong, oklch(87.2% .011 272));box-shadow:none;cursor:default}"
+    },
+    {
+      "name": "More Menu with Switches",
+      "kind": "custom",
+      "refersTo": "menu-panel",
+      "description": "Raised ⋯ panel; on phones the header actions reappear as rows with an indigo switch.",
+      "html": "<div class=\"ds-menu\"><button class=\"ds-item\" type=\"button\" aria-pressed=\"true\"><span>閱讀稿</span><span class=\"ds-switch\"></span></button><button class=\"ds-item\" type=\"button\" aria-pressed=\"false\"><span>白話對照</span><span class=\"ds-switch\"></span></button><hr><button class=\"ds-item\" type=\"button\"><span>閱讀說明與快捷鍵</span></button></div>",
+      "css": ".ds-menu{width:280px;padding:6px;background:var(--raised, oklch(100% 0 0));border:1px solid var(--line, oklch(92.6% .007 272));border-radius:var(--radius-lg, 12px);box-shadow:0 16px 40px var(--shadow-strong, oklch(25% .04 272 / .16));font-family:var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif)} .ds-menu hr{margin:6px 0;border:0;border-top:1px solid var(--line, oklch(92.6% .007 272))} .ds-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:38px;padding:6px 10px;border:0;border-radius:var(--radius-sm, 6px);background:transparent;color:var(--ink, oklch(23% .02 272));font:400 13.5px/1.45 var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif);text-align:left;cursor:pointer} .ds-item:hover,.ds-item:active{background:var(--wash, oklch(96.5% .006 272))} .ds-item:focus-visible{outline:2px solid var(--focus, oklch(58% .2 277));outline-offset:2px} .ds-switch{position:relative;flex-shrink:0;width:34px;height:20px;border-radius:var(--radius-pill, 999px);background:var(--line-strong, oklch(87.2% .011 272));transition:background-color .15s ease-out} .ds-switch::after{content:\"\";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--paper, oklch(100% 0 0));box-shadow:0 1px 2px var(--shadow-strong, oklch(25% .04 272 / .16));transition:transform .15s ease-out} [aria-pressed=true]>.ds-switch{background:var(--accent-fill, oklch(51% .22 277))} [aria-pressed=true]>.ds-switch::after{transform:translateX(14px)}"
+    },
+    {
+      "name": "Next-Chapter Card",
+      "kind": "card",
+      "refersTo": "next-chapter",
+      "description": "End-of-chapter card leading to the next chapter; indigo tint on hover.",
+      "html": "<button class=\"ds-next\" type=\"button\"><span class=\"ds-label\">下一章・第 3 章</span><span class=\"ds-t\">put與get：介面、兩種擺放方式與scalability</span><svg class=\"ds-ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m9 6 6 6-6 6\"/></svg></button>",
+      "css": ".ds-next{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 16px;max-width:560px;padding:16px 20px;border:1px solid var(--line-strong, oklch(87.2% .011 272));border-radius:var(--radius-lg, 12px);background:var(--paper, oklch(100% 0 0));color:var(--ink, oklch(23% .02 272));font-family:var(--sans, \"Segoe UI Variable Text\",\"Segoe UI\",\"Microsoft JhengHei\",\"PingFang TC\",\"Noto Sans TC\",system-ui,sans-serif);text-align:left;box-shadow:0 1px 3px var(--shadow, oklch(30% .04 272 / .09));cursor:pointer;transition:border-color .15s ease-out,background-color .15s ease-out} .ds-label{grid-column:1;font-size:11.5px;line-height:1.35;color:var(--faint, oklch(52.5% .018 272))} .ds-t{grid-column:1;font-size:16px;font-weight:700;line-height:1.5} .ds-next svg{grid-column:2;grid-row:1/span 2;width:20px;height:20px;fill:none;stroke:var(--accent, oklch(51% .22 277));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round} .ds-next:hover,.ds-next:active{border-color:var(--accent-soft, oklch(87% .06 277));background:var(--accent-tint, oklch(96.1% .024 277))} .ds-next:focus-visible{outline:2px solid var(--focus, oklch(58% .2 277));outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calm Study Workspace",
+    "overview": "The reader is a quiet desk for studying one lecture. The page is white, the slide sits in a soft grey pane on the left, and the notes read as a column of rounded cards on the right, with the lecturer's words in a transcript under them. Chrome stays neutral and thin: 1px light rules, 8px controls, 12px cards, and one stroke icon set on every button. The notes are meant to be read first; the frame never competes with them.\n\nColour is spent on meaning, one hue per meaning. Indigo is the reader's position and the reader's actions: the pressed 閱讀稿 and 白話對照 buttons, the current chapter's circle and row, the 第 N 章 badge, the slide tab, the ▶ on every play button, links. Green is progress: a check on each read chapter, the rail's progress bar, the 自動跟隨中 dot. Amber is advice: the tip cards built from `>` lines, and the dot on the current chapter until it counts as read. Yellow appears only as find highlights in the transcript. Everything else is grey on white, and the dark theme swaps token values without changing any of these roles.\n\nThe style was picked on 2026-12-11 from the user's own mock, replacing the exam-paper look (paper and ink, ballpoint blue, 3px corners, double rules, Bahnschrift numerals); none of those devices carries over. Rejected: grey docs-site sidebars, a dark masthead, warm or yellowed paper, orange or saturated red as an accent (see PRODUCT.md).",
+    "keyCharacteristics": [
+      "White page, a light grey slide pane, 1px light rules; no double rules or heavy outlines.",
+      "Rounded forms on one scale: 6px small parts, 8px controls, 12px cards and panels, full circles for rail numbers and paging arrows.",
+      "One stroke icon set (1.8 stroke on a 24px grid) on every button, drawn by `svgIcon` in reader.js.",
+      "Indigo for \"now\" and actions, green for progress, amber for tips, yellow for find; neutral everywhere else.",
+      "Chinese emphasis is 700: the CJK fallback faces ship only 400 and 700."
+    ],
+    "rules": [
+      {
+        "name": "The One Meaning per Hue Rule",
+        "body": "Indigo is position and action, green is progress, amber is advice, yellow is find. If a coloured element does not carry its hue's meaning, it is grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The Linked Pair Rule",
+        "body": "The active notes section is a `card` fill with a `line` border, and its transcript paragraph takes the `highlight` wash. The playing sentence is marked by indigo text and a solid underline, never by a fill.",
+        "section": "colors"
+      },
+      {
+        "name": "The Docked Rail Rule",
+        "body": "Above 800px the chapter list is always docked: the 272px list or the 64px rail of a search button, numbered circles, the progress bar and help. At 800px and below it is a drawer with a scrim. Collapsed titles stay available to screen readers and as tooltips.",
+        "section": "layout"
+      },
+      {
+        "name": "The Nothing Over Text Rule",
+        "body": "The paging arrows live in the reserved 76px margin or a bottom bar, menus open on demand, and nothing permanently covers the notes or transcript.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "**Do** keep indigo for position and action: pressed buttons and the current chapter fill with `accent-fill`; links, the slide tab and every ▶ use `accent`.",
+      "**Do** use green only for progress (read checks, the progress bar, the follow dot) and amber only for tips and the unread-current dot.",
+      "**Do** mark the playing sentence with `speak` text and a 2px solid `speak-line` underline at a 6px offset, and the linked transcript paragraph with the `highlight` fill.",
+      "**Do** give clock time chips no action, and give every play control a ▶.",
+      "**Do** set Chinese emphasis at 700, and use 500 or 600 only on numerals and short Latin-led labels.",
+      "**Do** put every number in `--num` with tabular figures.",
+      "**Do** draw icons with `svgIcon` (1.8 stroke, 24px grid), and draw pseudo-element icons as masks over a token colour.",
+      "**Do** round on the scale: 6px small parts, 8px controls, 12px cards and panels, circles for rail numbers and paging arrows.",
+      "**Do** dock the rail above 800px (272px or the 64px rail, collapsed by default at 1360px and below) and use a drawer with a scrim at 800px and below.",
+      "**Do** give every control a 44px minimum on coarse pointers and honour `prefers-reduced-motion` by removing transitions and smooth scrolling.",
+      "**Do** redraw state in system colours under `forced-colors:active` (Windows high contrast), because it removes the fills that carry state: the current chapter and pressed buttons take `Highlight`/`HighlightText`, the read check, unread dot, follow dot and tip bulb take `CanvasText`, the progress fill takes `Highlight`, and the linked transcript paragraph gets a 1px `CanvasText` outline.",
+      "**Do** add a new colour to `:root` and both dark blocks together, changing values only."
+    ],
+    "donts": [
+      "**Don't** use indigo, green, amber or yellow for decoration; an element without the hue's meaning stays grey.",
+      "**Don't** fill the playing sentence with a background; fills belong to the linked paragraph, peeks and find hits.",
+      "**Don't** use pill shapes for buttons, chips or tags; pills are for the switch track, the progress track and drag grips.",
+      "**Don't** put deep shadows on things that rest on the page; resting controls and cards get at most `0 2px 8px var(--shadow)`, and deep shadows are for floating layers.",
+      "**Don't** float controls over the notes or transcript; the paging arrows use the reserved 76px margin or the bottom bar.",
+      "**Don't** bring back the exam-paper devices: 3px double rules, 1.5px ink outlines, Bahnschrift numerals, ink-filled pressed states.",
+      "**Don't** use warm or yellowed paper, orange or saturated red as an accent, a dark masthead, or grey docs-site sidebars.",
+      "**Don't** hard-code colours in components; use the tokens so dark mode follows."
+    ]
+  }
+}

@@ -21,13 +21,26 @@ test('editorial reading uses each actual occurrence, including annotation change
 test('editorial playback updates slides even when the speaking source has not changed',()=>{
  const slides=[];
  const context=vm.createContext({DATA:{alignment:'editorial-source-ids-with-occurrence-appendix',transcript:[]},
-  playbackRange:{free:true},speakingSource:-1,speakingReadingSentence:null,lastAutoFollowTarget:null,
+  playbackRange:{free:true},speakingSource:-1,speakingReadingSentence:null,lastAutoFollowTarget:null,lastAutoFollowGroup:null,speakingPaused:false,
   document:{querySelectorAll:()=>[]},syncReadingSlide:s=>slides.push(s.time)});
  vm.runInContext(source.slice(source.indexOf('function updateSpeaking('),source.indexOf('function setSplit(')),context);
  context.updateSpeaking(5);context.updateSpeaking(6);context.updateSpeaking(null);
  assert.deepEqual(slides,[5,6]);
  context.playbackRange={free:false,start:0,end:8};context.updateSpeaking(9);
  assert.equal(slides.at(-1),7.999,'bounded playback retains the final actual occurrence');
+});
+
+test('pausing keeps the playing sentence marked and the header says it is paused',()=>{
+ const sentence={dataset:{sentenceIds:'0'},on:false,classList:{toggle(c,v){sentence.on=v;}}},status={textContent:''};
+ const context=vm.createContext({DATA:{transcript:[{start:0,end:10}]},playbackRange:{free:true},
+  speakingSource:-1,speakingReadingSentence:null,lastAutoFollowTarget:null,lastAutoFollowGroup:null,speakingPaused:false,
+  state:{follow:false},editDrafts:{},updateFollowControl(){},stamp:t=>`00:${String(t).padStart(2,'0')}`,
+  $:s=>s==='#speaking-status'?status:null,document:{querySelectorAll:s=>s==='.reading-sentence'?[sentence]:[]}});
+ vm.runInContext(source.slice(source.indexOf('function updateSpeaking('),source.indexOf('function setSplit(')),context);
+ context.updateSpeaking(5);assert.ok(sentence.on);assert.equal(status.textContent,'正在播放 00:00 的原句');
+ context.updateSpeaking(5,true);assert.ok(sentence.on,'pausing keeps the underline');assert.equal(status.textContent,'已暫停在 00:00 的原句');
+ context.updateSpeaking(5);assert.equal(status.textContent,'正在播放 00:00 的原句');
+ context.updateSpeaking(null);assert.equal(sentence.on,false);assert.equal(status.textContent,'');
 });
 
 test('editorial playback chooses the chapter before its overlapping source appendix',()=>{

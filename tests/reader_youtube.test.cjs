@@ -5,7 +5,7 @@ function harness(){
  const $=s=>{if(!elements.has(s))elements.set(s,{hidden:false,textContent:'',classList:{add(){}},append(){}});return elements.get(s);};
  const player={time:10,status:1,getCurrentTime(){return this.time},getPlayerState(){return this.status},getPlaybackRate(){return 1},loadVideoById(v){this.loaded=v},pauseVideo(){this.status=2},destroy(){this.destroyed=true}};
  const c=vm.createContext({DATA:{youtube_source_id:'AP9JV9cCZTk'},$,location:{origin:'https://example.test'},document:{createElement(){return {}}},performance:{now:()=>clock},PLAYBACK_TAIL:.3,
-  setInterval(fn){intervals.set(1,fn);return 1},clearInterval(id){intervals.delete(id)},updateSpeaking(){},syncPlaybackPosition(){},updateMediaVisibility(){},youtubeAt:t=>'https://youtube.test/'+t,
+  setInterval(fn){intervals.set(1,fn);return 1},clearInterval(id){intervals.delete(id)},updateSpeaking(){},syncPlaybackPosition(){},updateMediaVisibility(){},youtubeAt:t=>'https://youtube.test/'+t,stamp:t=>String(t),
   window:{YT:{Player:function(m,o){options=o;return player}}}});
  vm.runInContext('let playbackRequest=0,playbackRange=null,youtubePlayer=null,youtubePoll=null; function stopVideo(){playbackRequest++;clearInterval(youtubePoll);if(youtubePlayer)youtubePlayer.destroy();}',c);
  vm.runInContext(source.slice(source.indexOf('let youtubeAPI=null;')),c);

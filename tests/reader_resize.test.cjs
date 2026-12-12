@@ -28,14 +28,16 @@ test('overview follows slide occurrences including revisits and annotation chang
  context.syncReadingSlide({time:20});assert.equal(view.dataset.image,'a-revisit.jpg');assert.equal(caption.textContent,'Revisit');
  context.state.segment=1;context.syncReadingSlide({time:22});assert.equal(view.dataset.image,'a.jpg');
 });
-function drawer() {
- const elements={};const listeners={};let focused=0;
+function drawer(width=1440) {
+ const elements={};const listeners={};let focused=0;const bodyClasses=new Set();
  for(const id of ['#chapter-nav','#chapter-dock','#toggle-nav','#chapter-tab','#search','#sources','#transcript-divider','#toggle-transcript','#close-transcript'])elements[id]={hidden:true,attrs:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v},contains(el){return el===this},focus(){focused++},addEventListener(type,fn){listeners[type]=fn}};
  const layout={clientHeight:800,style:{setProperty(k,v){this[k]=v}},classList:{toggle(){}}};
- const document={activeElement:null,querySelector(){return layout}};
- const context=vm.createContext({DATA:{},$:key=>elements[key],document,window:{innerWidth:1440},scrollTranscript(){},persistLayoutPreferences(){}});
- vm.runInContext('let navPinned=false,transcriptFraction=null,transcriptOpen=false;'+source.slice(source.indexOf('function setNav('),source.indexOf('function syncReadingSlide(')),context);
- return {context,elements,layout,listeners,focusCount:()=>focused};
+ const body={classList:{toggle(name,on){if(on)bodyClasses.add(name);else bodyClasses.delete(name)}}};
+ const document={activeElement:null,body,querySelector(){return layout}};
+ let saves=0;
+ const context=vm.createContext({DATA:{},$:key=>elements[key],document,window:{innerWidth:width},scrollTranscript(){},persistLayoutPreferences(){saves++}});
+ vm.runInContext('let navPinned=false,navCollapsed=null,transcriptFraction=null,transcriptOpen=false;'+source.slice(source.indexOf('function setNav('),source.indexOf('function syncReadingSlide(')),context);
+ return {context,elements,layout,listeners,focusCount:()=>focused,bodyClasses,saves:()=>saves};
 }
 test('drawer height stays bounded and retains its ratio when reopened',()=>{
  const {context:c,elements,layout}=drawer();
@@ -46,11 +48,19 @@ test('drawer height stays bounded and retains its ratio when reopened',()=>{
  c.setTranscript(true);assert.equal(layout.style['--transcript-height'],expanded);assert.notEqual(initial,expanded);
  layout.clientHeight=280;c.setTranscriptHeight(.7);assert.ok(parseFloat(layout.style['--transcript-height'])<=86);
 });
-test('chapter drawer changes state immediately and never opens on hover',()=>{
- const {context:c,elements,listeners,focusCount}=drawer();
+test('wide screens keep the chapter list docked and the button only narrows it',()=>{
+ const {context:c,elements,listeners,focusCount,bodyClasses,saves}=drawer(1440);
  assert.equal(listeners.pointerenter,undefined);
- c.setNav(true);assert.equal(elements['#chapter-nav'].hidden,false);assert.equal(elements['#chapter-nav'].inert,false);assert.equal(focusCount(),1);
- c.setNav(false);assert.equal(elements['#chapter-nav'].hidden,true);assert.equal(elements['#chapter-nav'].inert,true);
+ c.setNav(false);assert.equal(elements['#chapter-nav'].hidden,false);assert.equal(elements['#chapter-nav'].inert,false);
+ assert.ok(bodyClasses.has('nav-collapsed'));assert.equal(elements['#toggle-nav'].attrs['aria-expanded'],'false');
+ c.setNav(true);assert.ok(!bodyClasses.has('nav-collapsed'));assert.equal(elements['#toggle-nav'].attrs['aria-expanded'],'true');
+ assert.equal(focusCount(),0);assert.equal(saves(),2);assert.equal(vm.runInContext('navCollapsed',c),false);
+});
+test('phones open the chapter list as a drawer that changes state immediately and never opens on hover',()=>{
+ const {context:c,elements,listeners,focusCount,bodyClasses}=drawer(390);
+ assert.equal(listeners.pointerenter,undefined);
+ c.setNav(true);assert.equal(elements['#chapter-nav'].hidden,false);assert.equal(elements['#chapter-nav'].inert,false);assert.equal(focusCount(),1);assert.ok(bodyClasses.has('nav-open'));
+ c.setNav(false);assert.equal(elements['#chapter-nav'].hidden,true);assert.equal(elements['#chapter-nav'].inert,true);assert.ok(!bodyClasses.has('nav-open'));
  c.setNav(true);assert.equal(elements['#chapter-tab'].attrs['aria-expanded'],'true');
 });
 

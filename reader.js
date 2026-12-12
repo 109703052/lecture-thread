@@ -14,7 +14,8 @@ function seekableAudioSource(src){
 let playbackRange=null, playbackTimer=null;
 const PLAYBACK_TAIL=.3;
 let slidesHidden=false, splitFraction=.45;
-let transcriptFraction=null, navPinned=false, transcriptOpen=!!DATA.reading_paragraphs?.length;
+// Phones open on the notes; the 閱讀稿 button in the bottom bar brings the transcript up (a saved choice still wins).
+let transcriptFraction=null, navPinned=false, navCollapsed=null, transcriptOpen=!!DATA.reading_paragraphs?.length&&!(typeof window!=='undefined'&&window.innerWidth<=800);
 const EDITS_KEY='lecturethread:transcript-edits:'+DATA.youtube_id+':'+DATA.transcript_revision;
 const DRAFTS_KEY=EDITS_KEY+':drafts';
 const LAYOUT_KEY='lecturethread:layout:v1:'+DATA.youtube_id;
@@ -26,10 +27,9 @@ function effectiveTheme(){return savedTheme()||(darkQuery()?.matches?'dark':'lig
 function renderThemeButton(){
  const button=$('#toggle-theme');if(!button)return;
  const dark=effectiveTheme()==='dark';
- button.setAttribute('aria-pressed',String(dark));button.title=dark?'切換為淺色模式':'切換為深色模式';
- button.innerHTML=dark
-  ?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>淺色'
-  :'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>深色';
+ // A constant label with an on/off switch: the label names the setting and aria-pressed says whether it is on.
+ button.setAttribute('aria-pressed',String(dark));
+ if(!button.querySelector('.switch'))button.innerHTML='<span>深色模式</span><span class="switch" aria-hidden="true"></span>';
 }
 function applyTheme(){const t=savedTheme();if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;renderThemeButton();}
 function toggleTheme(){
@@ -40,8 +40,8 @@ function toggleTheme(){
  applyTheme();
 }
 function mountThemeButton(){
- const controls=$('.reader-controls');if(!controls||$('#toggle-theme'))return;
- const button=document.createElement('button');button.id='toggle-theme';button.type='button';
+ const controls=$('#menu-display')||$('.reader-controls');if(!controls||$('#toggle-theme'))return;
+ const button=document.createElement('button');button.id='toggle-theme';button.type='button';button.className='menu-item';
  button.addEventListener('click',toggleTheme);controls.prepend(button);applyTheme();
  darkQuery()?.addEventListener?.('change',applyTheme);
 }
@@ -52,12 +52,13 @@ function restoreLayoutPreferences(){
   const saved=JSON.parse(localStorage.getItem(LAYOUT_KEY)||'null');
   if(saved?.schema!==1)return;
   if(typeof saved.transcriptOpen==='boolean')transcriptOpen=saved.transcriptOpen;
+  if(typeof saved.navCollapsed==='boolean'&&typeof navCollapsed!=='undefined')navCollapsed=saved.navCollapsed;
   if(Number.isFinite(saved.slideFraction)&&saved.slideFraction>=.2&&saved.slideFraction<=.7)splitFraction=saved.slideFraction;
   if(Number.isFinite(saved.transcriptFraction)&&saved.transcriptFraction>=.18&&saved.transcriptFraction<=.7)transcriptFraction=saved.transcriptFraction;
  }catch{} // Missing, malformed or unavailable storage leaves usable defaults.
 }
 function persistLayoutPreferences(){
- try{localStorage.setItem(LAYOUT_KEY,JSON.stringify({schema:1,slideFraction:splitFraction,transcriptFraction,transcriptOpen}));}
+ try{localStorage.setItem(LAYOUT_KEY,JSON.stringify({schema:1,slideFraction:splitFraction,transcriptFraction,transcriptOpen,...(typeof navCollapsed==='boolean'?{navCollapsed}:{})}));}
  catch{
   const status=$('#layout-storage-status');
   if(status){status.hidden=false;status.textContent='版面設定無法儲存；目前調整僅在本頁有效。';}
@@ -65,7 +66,7 @@ function persistLayoutPreferences(){
 }
 
 let manualEdits=DATA.manual_edits?.edits||{}, editDrafts={}, draftBases={}, speakingSource=-1;
-let speakingReadingSentence=null,lastAutoFollowTarget=null;
+let speakingReadingSentence=null,lastAutoFollowTarget=null,lastAutoFollowGroup=null,speakingPaused=false;
 let storeRevision=DATA.manual_edits?.revision||null, storeToken=null, storeReady=false, draftsDurable=true;
 const savingEdits=new Set();
 function persistDrafts(){
@@ -230,6 +231,7 @@ function updateFollowControl(){
  button.setAttribute('aria-pressed',String(state.follow));
  button.textContent=state.follow?'自動跟隨：開':speakingSource>=0||speakingReadingSentence?'回到播放位置':'恢復自動跟隨';
  button.title=state.follow?'手動捲動閱讀稿會暫停自動跟隨':'保留目前閱讀位置；按此恢復自動跟隨';
+ const label=$('.follow-state');if(label){label.textContent=state.follow?'自動跟隨中':'跟隨已暫停';label.classList?.toggle('is-paused',!state.follow);}
 }
 function pauseTranscriptFollow(){
  if(!state.follow)return;
@@ -267,12 +269,16 @@ function scrollPlaybackSentence(force=false){
  const target=group&&!group.classList.contains('show-details')?speakingReadingSentence||group.querySelector('.reading-sentence.is-speaking')||group.querySelector('.reading-paragraph'):source;
  const pane=$('#sources');if(!target||!pane.clientHeight)return;
  if(!force&&target===lastAutoFollowTarget)return;
- lastAutoFollowTarget=target;
- const r=target.getBoundingClientRect(),p=pane.getBoundingClientRect(),top=p.top+$('.transcript-header').offsetHeight+12,bottom=p.bottom-12;
- // A partially visible long sentence must not repeatedly snap back to its beginning.
- if(bottom>top&&(force||r.bottom<=top||r.top>=bottom))pane.scrollTo({top:Math.max(0,pane.scrollTop+r.top-top-Math.min(80,(bottom-top)*.2)),behavior:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ // Playback moving on to another paragraph lays it out the way 回到播放位置 does.
+ const paragraph=group||target.closest?.('.transcript-group')||null;
+ if(paragraph&&lastAutoFollowGroup&&paragraph!==lastAutoFollowGroup)force=true;
+ lastAutoFollowTarget=target;lastAutoFollowGroup=paragraph;
+ const r=target.getBoundingClientRect(),p=pane.getBoundingClientRect(),top=p.top+$('.transcript-header').offsetHeight+12,bottom=p.bottom-12,lead=Math.min(80,(bottom-top)*.2);
+ // Follow a sentence that is off screen or cut off at the bottom edge; one that already starts
+ // near the top stays put, so a partially visible long sentence never snaps back to its beginning.
+ if(bottom>top&&(force||r.bottom<=top||r.top>=bottom||(r.bottom>bottom&&r.top>top+lead)))pane.scrollTo({top:Math.max(0,pane.scrollTop+r.top-top-lead),behavior:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
-function updateSpeaking(time){
+function updateSpeaking(time,paused=false){
  if(time!==null&&Number.isFinite(time)&&DATA.alignment?.startsWith('editorial-')){
   const at=playbackRange&&!playbackRange.free?Math.min(time,playbackRange.end-.001):time;
   syncReadingSlide({time:at});
@@ -291,8 +297,8 @@ function updateSpeaking(time){
   return sources.length&&at>=Math.min(...sources.map(t=>t.start))&&at<Math.max(...sources.map(t=>t.end));
  })||null;
  if(time===null)lastAutoFollowTarget=null;
- if(speakingSource===id&&speakingReadingSentence===readingSentence)return;
- speakingSource=id;
+ if(speakingSource===id&&speakingReadingSentence===readingSentence&&speakingPaused===paused)return;
+ speakingSource=id;speakingPaused=paused;
  speakingReadingSentence=readingSentence;
  updateFollowControl();
  document.querySelectorAll('.utterance').forEach(row=>{
@@ -301,7 +307,7 @@ function updateSpeaking(time){
   if(active)row.setAttribute('aria-current','true');else row.removeAttribute('aria-current');
  });
  readingSentences.forEach(s=>{if(s.dataset?.sentenceIds)s.classList.toggle('is-speaking',!!readingSentence&&s.dataset.sentenceIds===readingSentence.dataset.sentenceIds);});
- const status=$('#speaking-status');if(status)status.textContent=id<0?'':`正在播放 ${stamp(DATA.transcript[id].start)} 的原句`;
+ const status=$('#speaking-status');if(status)status.textContent=id<0?'':`${paused?'已暫停在':'正在播放'} ${stamp(DATA.transcript[id].start)} 的原句`;
  if((id>=0||readingSentence)&&state.follow&&!document.activeElement?.closest?.('textarea,input,select,[contenteditable],.transcript-editor')&&!Object.keys(editDrafts).length){
   scrollPlaybackSentence();
  }
@@ -309,8 +315,10 @@ function updateSpeaking(time){
 function setSplit(fraction,remember=false){
  splitFraction=Math.max(.2,Math.min(.7,fraction));
  if(remember)persistLayoutPreferences();
- const root=$('#reading');if(!root||!root.clientHeight)return;
- root.style.setProperty('--media-share',splitFraction);
+ const root=$('#reading');if(!root)return;
+ // Re-applying the ratio already in place must not read the height: that read forces a full layout mid-render.
+ const applied=root.style.getPropertyValue?.('--media-share')===String(splitFraction);
+ if(!applied){if(!root.clientHeight)return;root.style.setProperty('--media-share',splitFraction);}
  const bar=$('#media-divider');
  if(bar){bar.setAttribute('aria-valuenow',Math.round(splitFraction*100));bar.setAttribute('aria-orientation',window.innerWidth<=800?'horizontal':'vertical');}
 }
@@ -319,9 +327,11 @@ function updateMediaVisibility(){
  const visible=playing||(!slidesHidden&&Boolean(DATA.segments[state.segment].image||DATA.segments[1]?.image));
  $('#media-area').hidden=!visible;$('#media-divider').hidden=!visible;
  $('#reading').classList.toggle('media-collapsed',!visible);
- const button=$('#toggle-slide');button.textContent=slidesHidden?'顯示投影片':'隱藏投影片';
+ const button=$('#toggle-slide');button.setAttribute('aria-label',slidesHidden?'顯示投影片':'隱藏投影片');
  button.hidden=playing||!(DATA.segments[state.segment].image||DATA.segments[1]?.image);
  button.setAttribute('aria-expanded',String(!slidesHidden));
+ // Hidden slides take their own toolbar with them, so the notes header offers the way back.
+ const show=$('#show-slide');if(show)show.hidden=playing||!slidesHidden||!(DATA.segments[state.segment].image||DATA.segments[1]?.image);
  if(visible)setSplit(splitFraction);
 }
 
@@ -343,14 +353,32 @@ function adjacentSegment(index,direction){
 }
 function renderNav(filter=''){
  let group='';
+ const regions=new Set(DATA.segments.filter(s=>!isSourceSegment(s)).map(s=>s.region));
+ const read=typeof readChapters==='function'?readChapters():new Set();
  $('#segments').innerHTML=DATA.segments.map((s,i)=>{
   if(isSourceSegment(s))return '';
   if(filter&&!(`${s.title} ${s.region} ${s.sections.map(p=>p.text).join(' ')}`).toLowerCase().includes(filter.toLowerCase()))return '';
-  let label=s.region!==group?`<div class="nav-group">${esc(s.region)}</div>`:'';group=s.region;
-  return label+`<button class="segment" data-segment="${i}" aria-current="${i===state.segment}"><small>${i===0?'總覽':'章節 '+i} · ${stamp(s.start)}–${stamp(s.end)}</small>${esc(s.title)}</button>`;
+  let label=regions.size>1&&s.region!==group?`<div class="nav-group">${esc(s.region)}</div>`:'';group=s.region;
+  const done=read.has(i);
+  return label+`<button class="segment${done?' is-read':''}" data-segment="${i}" aria-current="${i===state.segment}" title="${esc(s.title)}"><span class="bubble" aria-hidden="true">${i||'總'}</span><span class="segment-text"><span class="segment-title">${esc(s.title)}</span><small>${i===0?'全課總覽':'第 '+i+' 章'}・${stamp(s.start)}–${stamp(s.end)}${done?'・讀過':''}</small></span></button>`;
  }).join('')||'<p class="nav-empty">沒有符合的章節。</p>';
  const appendix=$('#source-nav');
  if(appendix){appendix.hidden=!DATA.segments.some(isSourceSegment);if(appendix.open)renderSourceNav();}
+ if(typeof updateNavProgress==='function')updateNavProgress();
+ revealCurrentChapter();
+}
+// Keep the current chapter in view inside the list (above its sticky footer).
+// Measuring right after a chapter render forces a full layout, so the scroll waits for the next frame.
+let revealFrame=0;
+function revealCurrentChapter(){
+ if(typeof requestAnimationFrame!=='function'){revealChapterNow();return;}
+ if(!revealFrame)revealFrame=requestAnimationFrame(()=>{revealFrame=0;revealChapterNow();});
+}
+function revealChapterNow(){
+ const nav=$('#chapter-nav'),current=$('#segments [aria-current="true"]');
+ if(!nav?.getBoundingClientRect||!current?.getBoundingClientRect||!nav.clientHeight)return;
+ const r=current.getBoundingClientRect(),n=nav.getBoundingClientRect(),foot=nav.querySelector?.('.nav-foot')?.offsetHeight||0;
+ if(r.top<n.top+48||r.bottom>n.bottom-foot-8)nav.scrollTop+=r.top-n.top-(n.height-foot)/3;
 }
 function renderSourceNav(){
  const filter=$('#source-search').value.trim().toLowerCase();
@@ -359,13 +387,80 @@ function renderSourceNav(){
  $('#source-more').hidden=matches.length<=sourceNavLimit;
  $('#source-count').textContent=`顯示 ${Math.min(matches.length,sourceNavLimit)}／${matches.length} 個畫面`;
 }
-function renderNotes(s,index){return ` ${s.sections.map((p,i)=>`<section class="lesson" data-paragraph="${i}" tabindex="0" aria-label="${esc(p.heading)}"><div class="lesson-head"><h2>${esc(p.heading)}</h2><div class="lesson-actions"><button class="time" data-paragraph="${i}" aria-label="對照 ${stamp(p.time)} 的逐字稿">${stamp(p.time)}–${stamp(p.end)}</button><button data-play-section="${i}" ${p.source_ids.length?'':'disabled'} aria-label="聽此段：${esc(p.heading)}">聽此段</button></div></div><p>${esc(p.text)}</p><div data-audio-section="${i}" class="audio-slot"></div></section>`).join('')}
- ${s.caution?`<div class="caution"><h2>補充與待核對</h2><p>${inlineText(s.caution)}</p></div>`:''}
- `;}
+// notes-markdown:start
+// Lecture notes use a small Markdown subset: blank-line paragraphs, #### subheadings, - / 1. lists (two levels),
+// > callouts, | tables |, **bold** and `code`. Text is escaped first, so no raw HTML from the notes reaches the page.
+function notesInline(s){return esc(s).replace(/\*\*(?=\S)([^*\n]*?\S)\*\*/g,'<strong>$1</strong>').replace(/`([^`\n]+)`/g,'<code>$1</code>');}
+function notesList(items,a,b){
+ const base=items[a].indent,ordered=items[a].ordered,tag=ordered?'ol':'ul';
+ let html=`<${tag}${ordered&&items[a].num!==1?` start="${items[a].num}"`:''}>`,k=a;
+ while(k<b){
+  let j=k+1;while(j<b&&items[j].indent>base)j++;
+  html+=`<li>${items[k].text.split('\n').map(notesInline).join('<br>')}${j>k+1?notesList(items,k+1,j):''}</li>`;
+  k=j;
+ }
+ return html+`</${tag}>`;
+}
+function notesHTML(text){
+ const lines=String(text??'').replace(/\r\n?/g,'\n').split('\n'),out=[];
+ const LIST=/^( *)([-*•]|\d+[.)])\s+(.*)$/,TABLE=/^\s*\|.*\|\s*$/,RULE=/^\s*\|[\s:|-]+\|\s*$/,HEAD=/^#{3,6}\s+(.*)$/;
+ const blockStart=(l,next)=>HEAD.test(l)||/^>/.test(l)||LIST.test(l)||(TABLE.test(l)&&RULE.test(next||''));
+ let i=0;
+ while(i<lines.length){
+  const line=lines[i];
+  if(!line.trim()){i++;continue;}
+  const head=line.match(HEAD);
+  if(head){out.push(`<h3>${notesInline(head[1])}</h3>`);i++;continue;}
+  if(/^>/.test(line)){
+   const quote=[];while(i<lines.length&&/^>/.test(lines[i]))quote.push(lines[i++].replace(/^>\s?/,''));
+   out.push(`<blockquote>${notesHTML(quote.join('\n'))}</blockquote>`);continue;
+  }
+  if(TABLE.test(line)&&RULE.test(lines[i+1]||'')){
+   const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>notesInline(c.trim()));
+   const top=cells(line),rows=[];i+=2;
+   while(i<lines.length&&TABLE.test(lines[i]))rows.push(cells(lines[i++]));
+   out.push(`<div class="note-table"><table><thead><tr>${top.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);continue;
+  }
+  if(LIST.test(line)){
+   const items=[];
+   while(i<lines.length&&(LIST.test(lines[i])||(items.length&&/^ {2,}\S/.test(lines[i])))){
+    const m=lines[i].match(LIST);
+    if(m)items.push({indent:m[1].length,ordered:/\d/.test(m[2]),num:parseInt(m[2],10),text:m[3]});
+    else items[items.length-1].text+='\n'+lines[i].trim();
+    i++;
+   }
+   out.push(notesList(items,0,items.length));continue;
+  }
+  const para=[lines[i++]];
+  while(i<lines.length&&lines[i].trim()&&!blockStart(lines[i],lines[i+1]))para.push(lines[i++]);
+  out.push(`<p>${para.map(notesInline).join('<br>')}</p>`);
+ }
+ return out.join('');
+}
+// notes-markdown:end
+// Each chapter opens with its 第 N 章 badge and title, then its （一）（二） sections as cards.
+function renderNotes(s,index){
+ const number=index===0?'總覽':isSourceSegment(s)?'畫面':`第 ${index} 章`;
+ const playable=index>0&&s.sections.some(p=>p.source_ids.length);
+ const head=`<div class="sheet-head"><p class="sheet-title" aria-hidden="true"><span class="qno">${number}</span><span>${esc(s.title)}</span></p><div class="sheet-meta"><span class="sheet-range">${stamp(s.start)}–${stamp(s.end)}</span>${playable?`<button type="button" class="ink-link" data-play-chapter>${svgIcon('play')}播放此章</button>`:''}<button type="button" class="ink-link" id="show-slide" hidden>顯示投影片</button></div></div>`;
+ const lessons=s.sections.map((p,i)=>`<section class="lesson" data-paragraph="${i}" tabindex="0" aria-label="${esc(p.heading)}"><div class="lesson-head"><h2>${esc(p.heading)}</h2><div class="lesson-actions"><button type="button" class="time-play" data-play-section="${i}" ${p.source_ids.length?'':'disabled'} aria-label="從 ${stamp(p.time)} 播放：${esc(p.heading)}" title="從這段開始播放（${stamp(p.time)}–${stamp(p.end)}）">${svgIcon('play')}<span>${stamp(p.time)}</span></button></div></div><div class="note-md">${notesHTML(p.text)}</div><div data-audio-section="${i}" class="audio-slot"></div></section>`).join('');
+ const caution=s.caution?`<div class="caution"><h2>補充與待核對</h2><p>${inlineText(s.caution)}</p></div>`:'';
+ return head+lessons+caution+chapterEndHTML(index);
+}
+// The end of a chapter leads on to the next one; the last one offers a way back instead of a dead end.
+function chapterEndHTML(index){
+ const next=adjacentSegment(index,1);
+ if(next>=0){
+  const s=DATA.segments[next],label=isSourceSegment(s)?'下一個畫面':`下一章・第 ${next} 章`;
+  return `<nav class="chapter-end" aria-label="下一章"><span class="end-rule" aria-hidden="true">本章完</span><button type="button" class="next-chapter" data-segment="${next}"><span class="field-label">${label}</span><span class="next-title">${esc(s.title)}</span>${svgIcon('next')}</button></nav>`;
+ }
+ const home=document.querySelector?.('.brand-home');
+ return `<nav class="chapter-end is-last" aria-label="本講結束"><span class="end-rule" aria-hidden="true">本講完</span><div class="end-links"><button type="button" class="ink-button" data-segment="0">回到全課總覽</button>${home?`<a href="${esc(home.getAttribute('href'))}">回到課程列表</a>`:''}</div></nav>`;
+}
 function renderPaging(index){return `<div class="paging" role="navigation" aria-label="切換章節">${[-1,1].map(direction=>{
- const target=adjacentSegment(index,direction),label=direction<0?'上一節':'下一節',title=DATA.segments[target]?.title||'';
- return `<button id="${direction<0?'previous':'next'}" data-chapter="${esc(title)}" aria-label="${label}${title?'：'+esc(title):''}" ${target<0?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${direction<0?'m15 6-6 6 6 6':'m9 6 6 6-6 6'}"/></svg><span>${label}</span></button>`;
- }).join('')}</div>`;}
+ const target=adjacentSegment(index,direction),label=direction<0?'上一章':'下一章',title=DATA.segments[target]?.title||'';
+ return `<button type="button" id="${direction<0?'previous':'next'}" data-chapter="${esc(title)}" aria-label="${label}${title?'：'+esc(title):''}" ${target<0?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${direction<0?'m15 6-6 6 6 6':'m9 6 6 6-6 6'}"/></svg><span>${label}</span></button>`;
+ }).join('')}<button type="button" class="paging-transcript" data-proxy="toggle-transcript" aria-pressed="${transcriptOpen}">${DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿'}</button></div>`;}
 // Group only adjacent source IDs within the same authored topic/slide occurrence.
 // Limits are reading heuristics, not a claim of semantic inference.
 function transcriptGroups(s){
@@ -398,11 +493,11 @@ function renderTranscript(s){
  return groups.length?languageLink+groups.map(ids=>{
   const first=DATA.transcript[ids[0]],last=DATA.transcript[ids.at(-1)];
   const authored=!!readingParagraph(ids);
-  return `<section class="transcript-group${authored?' has-reading-paragraph':''}" aria-label="逐字稿 ${stamp(first.start)} 至 ${stamp(last.end)}">
-   <div class="group-tools"><time>${stamp(first.start)}–${stamp(last.end)}</time><button data-play-group="${ids.join(',')}">聽這段</button><button data-video-group="${ids.join(',')}" ${DATA.media_kind==='audio'?'disabled':''}>觀看影片</button>${authored?(DATA.translations&&Object.keys(DATA.translations).length?'<button data-group-details aria-expanded="false">查看中英原話</button>':''):'<button data-group-details aria-expanded="false">逐句校訂</button>'}</div>
+  return `<section class="transcript-group${authored?' has-reading-paragraph':''}" aria-label="${DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿'} ${stamp(first.start)} 至 ${stamp(last.end)}">
+   <div class="group-tools"><time>${stamp(first.start)}–${stamp(last.end)}</time>${DATA.youtube_only?'':`<button data-play-group="${ids.join(',')}">聽這段</button>`}<button class="group-video" data-video-group="${ids.join(',')}" ${DATA.media_kind==='audio'?'hidden disabled':''} title="觀看這段影片">${svgIcon('play')}<span class="visually-hidden">觀看影片</span></button>${authored?(DATA.translations&&Object.keys(DATA.translations).length?'<button data-group-details aria-expanded="false">查看中英原話</button>':''):'<button data-group-details aria-expanded="false">逐句校訂</button>'}</div>
    ${authored?`<p class="reading-paragraph group-text" data-reading-ids="${ids.join(',')}" data-return="${ids[0]}" role="button" tabindex="0" aria-label="返回對應講義">${readingParagraphHTML(ids)}</p>`:''}<div class="group-text original-utterances">${ids.map(id=>{
     const t=DATA.transcript[id],editing=Object.hasOwn(editDrafts,id);
-  return `<div class="utterance" data-source="${id}"><div class="source-tools"><time>${stamp(t.start)}</time><button data-play="${id}" aria-label="聽 ${stamp(t.start)} 此句">聽此句</button><button data-video="${id}" ${DATA.media_kind==='audio'?'disabled title="此課程僅提供音訊"':''} aria-label="觀看 ${stamp(t.start)} 此句的影片">觀看影片</button>${DATA.read_only?'':`<button data-edit="open" data-edit-id="${id}" aria-label="編輯 ${stamp(t.start)} 的校訂原話">校訂原話</button>`}<a href="${youtubeAt(t.start)}" target="_blank" rel="noopener noreferrer" data-youtube ${DATA.youtube_source_id===''?'hidden':''}> YouTube </a></div><span class="speaking-label" hidden>正在播放</span><span role="button" tabindex="0" class="source-text" data-return="${id}" aria-label="返回 ${stamp(t.start)} 對應講義" ${editing?'hidden':''}>${esc(readingText(id))}</span>${translationHTML(id)}<div class="transcript-editor" ${editing?'':'hidden'}><textarea data-source-edit="${id}" aria-label="修改 ${stamp(t.start)} 的校訂原話" rows="3">${esc(editing?editDrafts[id]:transcriptText(id))}</textarea><div class="edit-actions"><button data-edit="save" data-edit-id="${id}">${draftBases[id]?.conflict?'確認並儲存此草稿':'儲存'}</button><button data-edit="cancel" data-edit-id="${id}">取消</button><button data-edit="latest" data-edit-id="${id}">使用本地最新文字</button><span>Ctrl+Enter 儲存 · Esc 取消</span></div><p role="status">${draftBases[id]?.conflict?esc(conflictMessage(id)):''}</p></div><div data-audio-source="${id}" class="audio-slot"></div></div>`;
+  return `<div class="utterance" data-source="${id}"><div class="source-tools"><time>${stamp(t.start)}</time><button data-play="${id}" aria-label="${DATA.youtube_only?'播放':'聽'} ${stamp(t.start)} 此句">${DATA.youtube_only?'播放此句':'聽此句'}</button><button data-video="${id}" ${DATA.media_kind==='audio'?'disabled title="此課程僅提供音訊"':''} aria-label="觀看 ${stamp(t.start)} 此句的影片">觀看影片</button>${DATA.read_only?'':`<button data-edit="open" data-edit-id="${id}" aria-label="編輯 ${stamp(t.start)} 的校訂原話">校訂原話</button>`}<a href="${youtubeAt(t.start)}" target="_blank" rel="noopener noreferrer" data-youtube ${DATA.youtube_source_id===''?'hidden':''}> YouTube </a></div><span class="speaking-label" hidden>正在播放</span><span role="button" tabindex="0" class="source-text" data-return="${id}" aria-label="返回 ${stamp(t.start)} 對應講義" ${editing?'hidden':''}>${esc(readingText(id))}</span>${translationHTML(id)}<div class="transcript-editor" ${editing?'':'hidden'}><textarea data-source-edit="${id}" aria-label="修改 ${stamp(t.start)} 的校訂原話" rows="3">${esc(editing?editDrafts[id]:transcriptText(id))}</textarea><div class="edit-actions"><button data-edit="save" data-edit-id="${id}">${draftBases[id]?.conflict?'確認並儲存此草稿':'儲存'}</button><button data-edit="cancel" data-edit-id="${id}">取消</button><button data-edit="latest" data-edit-id="${id}">使用本地最新文字</button><span>Ctrl+Enter 儲存 · Esc 取消</span></div><p role="status">${draftBases[id]?.conflict?esc(conflictMessage(id)):''}</p></div><div data-audio-source="${id}" class="audio-slot"></div></div>`;
    }).join('')}</div><div class="audio-slot" data-audio-group="${ids[0]}"></div></section>`;
  }).join(''):'<p class="empty">這是短暫轉場，沒有獨立講解語句。請對照前後節。</p>';
 }
@@ -425,12 +520,11 @@ function replaceContentKeepingAudio(pane,html){
 function showPlaybackSegment(index){
  const s=DATA.segments[index];state.segment=index;state.paragraph=-1;speakingSource=-1;
  renderNav($('#search').value);
- const heading=$('#reading-head h1');heading.textContent=heading.title=s.title;
- $('#reading-head .meta-time').textContent=`${stamp(s.start)}–${stamp(s.end)} · ${s.sections.length} 個閱讀段落`;
+ $('#reading-head').innerHTML=chapterFieldHTML(s,index);updateSheetTime(s);
  replaceContentKeepingAudio($('#notes-scroll'),renderNotes(s,index));
  $('#previous').disabled=adjacentSegment(index,-1)<0;
  $('#next').disabled=adjacentSegment(index,1)<0;
- for(const [selector,direction,label] of [['#previous',-1,'上一節'],['#next',1,'下一節']]){
+ for(const [selector,direction,label] of [['#previous',-1,'上一章'],['#next',1,'下一章']]){
   const title=DATA.segments[adjacentSegment(index,direction)]?.title||'';
   $(selector).setAttribute('data-chapter',title);
   $(selector).setAttribute('aria-label',label+(title?'：'+title:''));
@@ -438,7 +532,7 @@ function showPlaybackSegment(index){
  replaceContentKeepingAudio($('#transcript'),renderTranscript(s));
  $('#notes-scroll').scrollTop=0;$('#sources').scrollTop=0;
  updateMediaVisibility();
- try{history.replaceState(null,'','#seg-'+(index+1))}catch{}
+ writeHash(index);watchReading(index);
 }
 function syncPlaybackPosition(time){
  if(!state.notesFollow||!playbackRange?.free||!Number.isFinite(time)||savingEdits.size||document.activeElement?.closest?.('.transcript-editor'))return;
@@ -471,19 +565,19 @@ function showSegment(index){
  state.segment=index;state.paragraph=-1;
  const s=DATA.segments[index];
  renderNav($('#search').value);
- $('#reading-head').innerHTML=`<h1 title="${esc(s.title)}">${esc(s.title)}</h1><div class="meta"><small class="meta-time">${stamp(s.start)}–${stamp(s.end)} · ${s.sections.length} 個閱讀段落</small><div class="slide-tools"><button id="toggle-slide" aria-expanded="true">隱藏投影片</button><button id="restore-ratio">適應區域</button><button id="enlarge-slide">放大投影片</button></div></div>`;
+ $('#reading-head').innerHTML=chapterFieldHTML(s,index);updateSheetTime(s);
  $('#reading').innerHTML=`<div id="reading-status"><div id="inline-player" hidden><div class="playback-summary"><span id="playback-label"></span><button id="stop-playback">停止聲音</button></div><audio id="lesson-audio" controls preload="none" aria-label="所選文字的聲音播放器"></audio><p id="audio-message" role="status"></p></div>
  <p id="video-message" role="status"></p></div>
  <div class="figure" id="media-area" ${s.image?'':'hidden'}>
- <span id="slide-caption" class="visually-hidden">投影片 · 隨閱讀段落切換</span>
- <div class="video-tools" id="video-tools" hidden><strong>影片對照</strong><button id="hide-video">隱藏影片</button><a id="video-youtube" ${DATA.youtube_source_id===''?'hidden':''} target="_blank" rel="noopener noreferrer">在 YouTube 開啟</a></div>
+ <div class="slide-bar"><span class="slide-tab">${svgIcon('slides')}投影片</span><span class="slide-name">${svgIcon('file')}<span id="slide-caption"></span></span><div class="slide-tools"><button type="button" id="toggle-slide" aria-expanded="true" aria-label="隱藏投影片" title="隱藏投影片">${svgIcon('hide')}<span>隱藏</span></button><button type="button" id="restore-ratio" title="把投影片和講義恢復成預設寬度">${svgIcon('restore')}<span>還原</span></button><button type="button" id="enlarge-slide" title="放大檢視這張投影片">${svgIcon('expand')}<span>放大</span></button></div></div>
+ <div class="video-tools" id="video-tools" hidden><strong class="slide-tab">${svgIcon('video')}影片對照</strong><button id="hide-video">隱藏影片</button><a id="video-youtube" ${DATA.youtube_source_id===''?'hidden':''} target="_blank" rel="noopener noreferrer">在 YouTube 開啟</a></div>
  <div id="media-frame">
  <div id="slide-view">${s.image?`<img draggable="false" src="${esc(s.image)}" alt="${esc(s.title)}的投影片">`:''}</div>
  <div id="video-view" hidden><video id="lesson-video" controls playsinline preload="none"></video></div>
 
  </div></div>
  <div id="media-divider" role="separator" tabindex="0" aria-label="調整投影片與總整理的區域比例" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="70" aria-valuenow="45" title="拖曳調整區域比例；方向鍵微調，Home 恢復"><span></span></div>
- <div id="notes-scroll">
+ <div id="notes-scroll" tabindex="-1">
  ${renderNotes(s,index)}</div>${renderPaging(index)}`;
  updateMediaVisibility();
  $('#notes-scroll').addEventListener('scroll',()=>{if(!state.frame)state.frame=requestAnimationFrame(trackReading)},{passive:true});
@@ -491,8 +585,9 @@ function showSegment(index){
 
  $('#transcript').innerHTML=renderTranscript(s);
  $('#notes-scroll').scrollTop=0;$('#sources').scrollTop=0;
+ if(typeof findInTranscript==='function')findInTranscript(0,false);
  setParagraph(0);
- try{history.replaceState(null,'','#seg-'+(index+1))}catch{}
+ writeHash(index);watchReading(index);
 }
 function setParagraph(i){
  const s=DATA.segments[state.segment];if(!s.sections[i]||state.paragraph===i)return;
@@ -501,7 +596,9 @@ function setParagraph(i){
  document.querySelectorAll('.lesson').forEach(el=>el.classList.toggle('is-active',Number(el.dataset.paragraph)===i));
  const ids=new Set(sourceIds(s.sections[i]));
  document.querySelectorAll('.utterance').forEach(el=>{const active=ids.has(Number(el.dataset.source));el.classList.toggle('is-linked',active);el.querySelector('.source-text')?.setAttribute('aria-pressed',String(active))});
- $('#status').textContent=ids.size?`${stamp(s.sections[i].time)}–${stamp(s.sections[i].end)} · 對應 ${ids.size} 句`:'此段沒有獨立講解語句';
+ $('#status').textContent=ids.size?`對應 ${ids.size} 句`:'此段沒有獨立講解語句';
+ const chip=$('#status-time');if(chip){chip.hidden=!ids.size;chip.querySelector('span').textContent=ids.size?`${stamp(s.sections[i].time)}–${stamp(s.sections[i].end)}`:'';}
+ const watch=$('#play-linked');if(watch)watch.disabled=!ids.size||DATA.media_kind==='audio';
  if(state.follow)scrollTranscript();
 }
 function scrollTranscript(force=false){
@@ -536,6 +633,7 @@ function stopVideo(){
  const localVideo=$('#lesson-video');if(localVideo)localVideo.hidden=false;
  }
  clearTimeout(playbackTimer);playbackTimer=null;playbackRange=null;state.notesFollow=true;
+ $('#video-message')?.classList.remove('is-error');
  updateSpeaking(null);
  for(const selector of ['#lesson-video','#lesson-audio']){
   const v=$(selector);if(!v)continue;
@@ -565,7 +663,7 @@ function playRange(start,end,label,audioSlot=null,resume=null){
  if(Number.isFinite(DATA.media_duration))end=Math.min(end,DATA.media_duration);
  if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return;
  if(!audioSlot&&DATA.media_kind==='audio')return;
- if(!audioSlot&&DATA.video_provider==='youtube'){playYouTubeRange(start,end,label,resume);return;}
+ if((!audioSlot||DATA.youtube_only)&&DATA.video_provider==='youtube'){playYouTubeRange(start,end,label,resume);return;}
  // Listening stays beside the requested text and never navigates or selects notes.
  const positions=['#notes-scroll','#sources'].map(selector=>$(selector)).filter(pane=>pane.clientHeight>0).map(pane=>({pane,top:pane.scrollTop}));
  const wasVideo=!$('#video-view').hidden;
@@ -605,7 +703,7 @@ function playRange(start,end,label,audioSlot=null,resume=null){
   clearTimeout(playbackTimer);playbackTimer=null;
   const finish=stopAt();
   if(playbackRange.free&&!v.seeking)syncPlaybackPosition(v.currentTime);
-  updateSpeaking(!v.paused&&!v.seeking?v.currentTime:null);
+  updateSpeaking(v.seeking||v.ended?null:v.currentTime,v.paused);
   if(playbackRange.free||v.seeking)return;
   if(v.currentTime>=finish){
    rangeFinished=true;v.pause();
@@ -618,7 +716,8 @@ function playRange(start,end,label,audioSlot=null,resume=null){
   }
  };
  v.ontimeupdate=v.onplaying=v.onratechange=boundary;
- v.onpause=v.onended=()=>{if(isCurrent()){clearTimeout(playbackTimer);playbackTimer=null;updateSpeaking(null);}};
+ v.onpause=()=>{if(isCurrent()){clearTimeout(playbackTimer);playbackTimer=null;updateSpeaking(v.seeking||v.ended?null:v.currentTime,true);}};
+ v.onended=()=>{if(isCurrent()){clearTimeout(playbackTimer);playbackTimer=null;updateSpeaking(null);}};
  v.onseeking=()=>{
   if(!isCurrent())return;
   clearTimeout(playbackTimer);playbackTimer=null;updateSpeaking(null);
@@ -703,11 +802,26 @@ $('#search').addEventListener('input',e=>renderNav(e.target.value));
 $('#source-nav').addEventListener('toggle',e=>{if(e.target.open)renderSourceNav();});
 $('#source-search').addEventListener('input',()=>{sourceNavLimit=60;renderSourceNav();});
 $('#source-more').addEventListener('click',()=>{sourceNavLimit+=60;renderSourceNav();});
+// Wide screens keep the chapter list on screen and the button narrows it to its numbered column; on phones
+// it is a drawer that opens over the page.
 function setNav(open,focus=true){
  navPinned=open&&focus;
- $('#chapter-nav').hidden=!open;$('#chapter-nav').inert=!open;$('#chapter-dock').classList.toggle('is-open',open);
- for(const selector of ['#toggle-nav','#chapter-tab'])$(selector).setAttribute('aria-expanded',String(open));
- if(open&&focus)$('#search').focus();
+ const nav=$('#chapter-nav'),docked=typeof window==='undefined'||window.innerWidth>800;
+ if(docked){
+  navCollapsed=!open;document.body?.classList.toggle('nav-collapsed',!open);
+  nav.hidden=false;nav.inert=false;persistLayoutPreferences();
+ }else{
+  nav.hidden=!open;nav.inert=!open;$('#chapter-dock').classList.toggle('is-open',open);
+  document.body?.classList.toggle('nav-open',open);
+ }
+ setDrawerBackdrop(!docked&&open);
+ for(const selector of ['#toggle-nav','#chapter-tab'])$(selector)?.setAttribute('aria-expanded',String(open));
+ if(open&&typeof revealCurrentChapter==='function')revealCurrentChapter();
+ if(open&&focus&&!docked)$('#search').focus();
+}
+// The phone drawer covers the page, so what sits behind it leaves the tab order until it closes.
+function setDrawerBackdrop(open){
+ for(const el of document.querySelectorAll?.('.layout>:not(#chapter-dock),.skip-link')||[])el.inert=open;
 }
 function setTranscriptHeight(fraction,remember=false){
  const layout=document.querySelector('.layout'),available=Math.max(0,layout.clientHeight-14);
@@ -723,7 +837,10 @@ function setTranscript(open,remember=true,focus=true){
  transcriptOpen=open;if(remember)persistLayoutPreferences();
  $('#sources').hidden=!open;$('#transcript-divider').hidden=!open;document.querySelector('.layout').classList.toggle('transcript-open',open);
  if(open)setTranscriptHeight(transcriptFraction??(window.innerWidth<=800?.44:.34));
- const button=$('#toggle-transcript');button.setAttribute('aria-expanded',String(open));button.textContent=(open?'收起':'展開')+(DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿');
+ const name=DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿',button=$('#toggle-transcript');
+ const buttonLabel=button.querySelector?.('.button-label');if(buttonLabel)buttonLabel.textContent=name;else button.textContent=name;
+ button.setAttribute('aria-expanded',String(open));button.title=(open?'收起':'展開')+name;
+ (document.querySelectorAll?.('.paging-transcript')||[]).forEach(b=>b.setAttribute('aria-pressed',String(open)));
  if(open){scrollTranscript();if(focus)$('#close-transcript').focus({preventScroll:true});}else if(focus)button.focus({preventScroll:true});
 }
 function syncReadingSlide(section){
@@ -733,16 +850,17 @@ function syncReadingSlide(section){
  if(!slide?.image)return;
  const view=$('#slide-view');
  if(view.dataset.image!==slide.image){view.dataset.image=slide.image;view.innerHTML=`<img draggable="false" src="${esc(slide.image)}" alt="${esc(slide.title)}的投影片">`;}
- $('#slide-caption').textContent=slide.title;
+ // Captions drop the 來源畫面 N｜ prefix and PowerPoint symbol-font bullets (private-use characters).
+ $('#slide-caption').textContent=slide.title.replace(/^來源畫面\s*\d+\s*[｜|]\s*/,'').replace(/[\uE000-\uF8FF]/g,'').trim();
 }
 document.addEventListener('click',e=>{
- if(e.target.id==='toggle-nav')setNav($('#chapter-nav').hidden);
- if(e.target.id==='chapter-tab')setNav($('#chapter-nav').hidden);
- if(e.target.id==='close-nav')setNav(false);
- if(!$('#chapter-nav').hidden&&!e.target.closest('#chapter-dock,#toggle-nav'))setNav(false,false);
- if(e.target.id==='toggle-transcript')setTranscript($('#sources').hidden);
+ const docked=navDocked();
+ if(e.target.closest('#toggle-nav,#chapter-tab'))setNav(docked?document.body.classList.contains('nav-collapsed'):$('#chapter-nav').hidden);
+ if(e.target.id==='close-nav'){setNav(false,false);$('#toggle-nav').focus();}
+ if(!docked&&!$('#chapter-nav').hidden&&!e.target.closest('#chapter-dock,#toggle-nav'))setNav(false,false);
+ if(e.target.closest('#toggle-transcript'))setTranscript($('#sources').hidden);
  if(e.target.id==='close-transcript')setTranscript(false);
- if(e.target.id==='enlarge-slide'){
+ if(e.target.closest('#enlarge-slide')){
   const img=$('#slide-view img');if(!img)return;
   $('#detail-image').innerHTML=`<img src="${esc(img.src)}" alt="${esc(img.alt)}">`;$('#slide-dialog').showModal();
  }
@@ -750,13 +868,130 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!$('#slide-dialog').open){
-  if(!$('#chapter-nav').hidden){setNav(false);$('#toggle-nav').focus();}
+  if(!navDocked()&&!$('#chapter-nav').hidden){setNav(false,false);$('#toggle-nav').focus();}
   else if(!$('#sources').hidden&&!e.target.closest('.transcript-editor')&&!playbackRange)setTranscript(false);
  }
 });
 // Hovering (or tapping, on touch screens) a reading sentence shows its corrected originals.
 let peekSentence=null,lastPointer='mouse',peekHideTimer=null;
+// source-peek-toggle:start
+// Readers can turn off the hover/tap popup of corrected originals; the choice is remembered in this browser.
+const PEEK_KEY='lecturethread:source-peek';
+let sourcePeekOn=(()=>{try{return localStorage.getItem(PEEK_KEY)!=='off';}catch{return true;}})();
+function renderPeekToggle(){
+ let button=$('#peek-toggle');
+ if(!button){
+  const follow=$('#follow');if(!follow)return;
+  button=document.createElement('button');button.id='peek-toggle';button.type='button';button.className='follow';
+  follow.after(button);button.addEventListener('click',togglePeek);
+ }
+ button.textContent=`原話提示：${sourcePeekOn?'開':'關'}`;
+ button.setAttribute('aria-pressed',String(sourcePeekOn));
+ button.title=sourcePeekOn?'滑過或點閱讀稿句子時顯示校訂原話；按此關閉':'目前不顯示校訂原話；按此開啟';
+}
+function togglePeek(){
+ sourcePeekOn=!sourcePeekOn;
+ try{localStorage.setItem(PEEK_KEY,sourcePeekOn?'on':'off');}catch{}
+ if(!sourcePeekOn)hideSourcePeek();
+ renderPeekToggle();
+}
+renderPeekToggle();
+// source-peek-toggle:end
+// compact-chrome:start
+// User request (2026-12-10): browser fullscreen hides the top bar (CSS shows it on hover) and 回到播放位置 floats at
+// the bottom while follow is paused. Exam-sheet redesign (2026-12-11): the transcript header is one slim line with
+// the matched time and the follow state; its tools open from a ⋯ button (hover or click).
+function isFullscreenView(){
+ return !!document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches||
+  Math.abs(screen.height-innerHeight)<=1&&Math.abs(screen.width-innerWidth)<=1;
+}
+function setTools(open){
+ const head=$('#sources .transcript-header'),handle=$('#sources .tools-handle');if(!head||!handle)return;
+ head.classList.toggle('is-open',open);handle.setAttribute('aria-expanded',String(open));
+}
+function mountTranscriptBar(){
+ if(typeof addEventListener!=='function'||typeof matchMedia!=='function'||!document.body)return;
+ const syncFullscreen=()=>document.body.classList.toggle('is-fullscreen',isFullscreenView());
+ addEventListener('resize',syncFullscreen);document.addEventListener('fullscreenchange',syncFullscreen);syncFullscreen();
+ const head=$('#sources .transcript-header'),follow=$('#follow');
+ if(!head||!follow||head.querySelector('.tools-card'))return;
+ const heading=head.querySelector('.transcript-heading'),actions=head.querySelector('.transcript-actions');
+ const name=DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿';
+ const title=heading?.querySelector('h2');
+ if(title){
+  title.innerHTML=svgIcon('pen')+`<span>${name}</span>`;
+  const hint=document.createElement('span');hint.className='transcript-hint';hint.textContent='點句子回到講義・播放時跳到那一句';
+  const chip=document.createElement('span');chip.className='time-chip';chip.id='status-time';chip.hidden=true;chip.innerHTML=svgIcon('clock')+'<span></span>';
+  title.after(hint,chip);
+ }
+ const followState=document.createElement('span');followState.className='follow-state';heading?.append(followState);
+ const side=document.createElement('div');side.className='transcript-side';
+ const find=document.createElement('div');find.className='search-box transcript-find';
+ find.innerHTML=`${svgIcon('search')}<input id="transcript-find" type="search" placeholder="搜尋${name}" aria-label="在這一章的${name}裡搜尋（Enter 下一個）" autocomplete="off" spellcheck="false"><span id="transcript-find-count" aria-live="polite"></span>`;
+ const watch=document.createElement('button');watch.type='button';watch.id='play-linked';watch.className='ink-button';
+ // Audio-only courses have no video to watch; their 聽這段 buttons stay beside each paragraph.
+ watch.innerHTML=`<span>觀看影片</span>${svgIcon('play')}`;watch.title='從目前這段講義開始看影片';watch.hidden=DATA.media_kind==='audio';
+ watch.addEventListener('click',()=>{const section=DATA.segments[state.segment]?.sections[state.paragraph];if(section?.source_ids.length)playRange(section.time,section.end,'此段',null);});
+ side.append(find,watch);head.append(side);
+ const input=find.querySelector('input');let findTimer=null;
+ input.addEventListener('input',()=>{clearTimeout(findTimer);findTimer=setTimeout(()=>findInTranscript(0),140);});
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();clearTimeout(findTimer);findInTranscript(e.shiftKey?-1:1);}
+  else if(e.key==='Escape'&&input.value){e.preventDefault();e.stopPropagation();input.value='';findInTranscript(0);}
+ });
+ // The old 說明 box described the colours wrongly; the help panel replaces it. Local editing keeps its export button.
+ const options=actions?.querySelector('.transcript-options');
+ if(options){const exportButton=options.querySelector('#export-edits');if(exportButton)actions.append(exportButton);options.remove();}
+ const help=document.createElement('button');help.type='button';help.dataset.openHelp='';help.textContent='閱讀說明';
+ const close=$('#close-transcript');if(close){close.textContent='收起'+name;close.before(help);}else actions?.append(help);
+ const wrap=document.createElement('div');wrap.className='tools-wrap';
+ const handle=document.createElement('button');handle.type='button';handle.className='tools-handle icon-button';handle.innerHTML=svgIcon('more');
+ handle.setAttribute('aria-label',name+'工具');handle.setAttribute('aria-expanded','false');handle.setAttribute('aria-controls','transcript-tools');
+ const card=document.createElement('div');card.className='tools-card';card.id='transcript-tools';if(actions)card.append(actions);
+ wrap.append(handle,card);side.append(wrap);
+ handle.addEventListener('click',()=>setTools(!head.classList.contains('is-open')));
+ document.addEventListener('pointerdown',e=>{if(!wrap.contains(e.target))setTools(false);});
+ const back=document.createElement('button');back.type='button';back.className='follow-return';back.hidden=true;
+ back.addEventListener('click',()=>follow.click());
+ $('#sources').append(back);
+ const syncBack=()=>{back.hidden=follow.getAttribute('aria-pressed')!=='false';back.textContent=follow.textContent;};
+ new MutationObserver(syncBack).observe(follow,{attributes:true,attributeFilter:['aria-pressed'],childList:true,characterData:true,subtree:true});
+ syncBack();updateFollowControl();
+}
+// compact-chrome:end
+// transcript-find:start
+// Search inside this chapter's transcript: matches are painted with the CSS Highlight API (no DOM changes, so
+// sentence spans and their handlers stay intact); Enter / Shift+Enter step through them.
+let findHits=[],findIndex=-1,findQuery='';
+function findInTranscript(step=0,reveal=true){
+ const input=$('#transcript-find'),count=$('#transcript-find-count'),root=$('#transcript');if(!input||!root)return;
+ const query=input.value.trim().toLowerCase();
+ if(step===0||query!==findQuery||!findHits.length){
+  findQuery=query;findHits=[];findIndex=-1;
+  if(query&&!$('#sources').hidden){
+   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+   for(let node=walker.nextNode();node;node=walker.nextNode()){
+    const el=node.parentElement;
+    if(!el||el.closest('.source-tools,.transcript-editor,.speaking-label,.group-tools')||!el.getClientRects().length)continue;
+    const text=node.data.toLowerCase();
+    for(let at=text.indexOf(query);at>=0;at=text.indexOf(query,at+query.length)){const range=document.createRange();range.setStart(node,at);range.setEnd(node,at+query.length);findHits.push(range);}
+   }
+  }
+  if(findHits.length&&reveal)findIndex=0;
+ }else findIndex=(Math.max(findIndex,step>0?-1:0)+step+findHits.length)%findHits.length;
+ const paint=typeof CSS!=='undefined'&&CSS.highlights&&typeof Highlight==='function';
+ if(paint){CSS.highlights.set('transcript-find',new Highlight(...findHits));CSS.highlights.set('transcript-find-now',new Highlight(...(findHits[findIndex]?[findHits[findIndex]]:[])));}
+ if(count)count.textContent=!query?'':findHits.length?`${findIndex>=0?findIndex+1:'–'}／${findHits.length}`:'沒有結果';
+ const hit=findHits[findIndex];
+ if(hit&&reveal){
+  pauseTranscriptFollow();
+  const pane=$('#sources'),top=hit.getBoundingClientRect().top-pane.getBoundingClientRect().top;
+  pane.scrollTo({top:Math.max(0,pane.scrollTop+top-pane.clientHeight/3),behavior:'auto'});
+ }
+}
+// transcript-find:end
 function showSourcePeek(sentence,touch){
+ if(!sourcePeekOn)return;
  if(sentence.closest('.reading-paragraph')?.querySelector('.reading-inline-active'))return;
  clearTimeout(peekHideTimer);
  const ids=sentence.dataset.sentenceIds.split(',').map(Number);
@@ -764,7 +999,7 @@ function showSourcePeek(sentence,touch){
  if(!peek){peek=document.createElement('div');peek.id='source-peek';peek.setAttribute('role','dialog');peek.setAttribute('aria-label','校訂原話');document.body.append(peek);}
  const editButton=sentence.dataset.readingLanguage==='zh-Hant'
   ?(!DATA.read_only||window.COLLAB_COURSE?`<button data-edit-originals="${ids.join(',')}">校訂英文原話</button>`:'')
-  :`<button data-edit-reading="${ids.join(',')}">編輯</button>`;
+  :(!DATA.read_only||window.COLLAB_COURSE?`<button data-edit-reading="${ids.join(',')}">編輯</button>`:'');
  peek.innerHTML=`<div class="peek-header"><span class="peek-label">${chineseReadingMode()?'原話中文譯文':'校訂原話'}</span>${editButton}</div>${ids.map(id=>`<div><time>${stamp(DATA.transcript[id].start)}</time>${sourcePeekText(id)}</div>`).join('')}${touch?`<button data-return="${ids[0]}">回到講義</button>`:''}`;
  peek.classList.toggle('is-touch',touch);peek.hidden=false;
  peekSentence?.classList.remove('is-peeked');peekSentence=sentence;sentence.classList.add('is-peeked');sentence.setAttribute('aria-describedby','source-peek');
@@ -797,7 +1032,7 @@ document.addEventListener('click',e=>{
  const timedText=e.target.closest('.reading-sentence,.source-text,.reading-paragraph');
  if(timedText&&seekTranscript(Number(timedText.dataset.return))){hideSourcePeek();return;}
  const sentence=e.target.closest('.reading-sentence');
- if(sentence&&lastPointer!=='mouse'){if(sentence===peekSentence)hideSourcePeek();else showSourcePeek(sentence,true);return;}
+ if(sentence&&lastPointer!=='mouse'&&sourcePeekOn){if(sentence===peekSentence)hideSourcePeek();else showSourcePeek(sentence,true);return;}
  if(!e.target.closest('.reading-sentence'))hideSourcePeek();
  const details=e.target.closest('[data-group-details]');
  if(details){const group=details.closest('.transcript-group'),open=!group.classList.contains('show-details');group.classList.toggle('show-details',open);details.setAttribute('aria-expanded',String(open));details.textContent=group.classList.contains('has-reading-paragraph')?(open?'返回閱讀稿':'查看校訂原話'):(open?'收起校訂':'逐句校訂');refreshManualRows();return;}
@@ -807,8 +1042,10 @@ document.addEventListener('click',e=>{
  if(e.target.id==='export-edits'){exportManualEdits();return}
  if(e.target.id==='reload-edits'){loadManualEdits();return}
  if(e.target.closest('.transcript-editor'))return;
- if(e.target.id==='toggle-slide'){slidesHidden=!slidesHidden;updateMediaVisibility();return}
- if(e.target.id==='restore-ratio'){setSplit(.45,true);return}
+ if(e.target.closest('#toggle-slide')){slidesHidden=!slidesHidden;updateMediaVisibility();return}
+ if(e.target.closest('#restore-ratio')){setSplit(.45,true);return}
+ if(e.target.id==='show-slide'){slidesHidden=false;updateMediaVisibility();$('#toggle-slide')?.focus();return}
+ if(e.target.closest('[data-play-chapter]')){const s=DATA.segments[state.segment];playRange(s.start,s.end,'這一章',DATA.media_kind==='audio'?$('[data-audio-section="0"]'):null);return}
  const play=e.target.closest('[data-play]');if(play){playSource(Number(play.dataset.play));return}
  const video=e.target.closest('[data-video]');if(video){playSource(Number(video.dataset.video),true);return}
  const playSectionButton=e.target.closest('[data-play-section]');if(playSectionButton){playSection(Number(playSectionButton.dataset.playSection));return}
@@ -816,7 +1053,14 @@ document.addEventListener('click',e=>{
  if(e.target.id==='hide-video'||e.target.id==='stop-playback'){hideVideo();return}
  if(e.target.closest('#inline-player'))return;
  const nav=e.target.closest('[data-segment]');
- if(nav){showSegment(Number(nav.dataset.segment));document.body.dataset.pane='notes';setNav(false);$('#toggle-nav').focus();return}
+ if(nav){
+  // List clicks keep a playing video (it seeks to the chapter) and add a history entry, like the arrows do.
+  const index=Number(nav.dataset.segment),fromList=!!nav.closest('#chapter-nav');
+  navigateTo(index);document.body.dataset.pane='notes';
+  if(fromList&&!navDocked()){setNav(false,false);$('#toggle-nav').focus();}
+  else if(fromList)$(`#chapter-nav [data-segment="${index}"]`)?.focus({preventScroll:true});
+  else $('#notes-scroll')?.focus({preventScroll:true});
+  return}
  const panel=e.target.closest('[data-pane-choice]');
  if(panel){document.body.dataset.pane=panel.dataset.paneChoice;if(panel.dataset.paneChoice==='transcript')scrollTranscript();return}
  const paragraph=e.target.closest('[data-paragraph]');
@@ -829,8 +1073,8 @@ document.addEventListener('click',e=>{
   if(i!==undefined){document.body.dataset.pane='notes';setParagraph(i);$(`.lesson[data-paragraph="${i}"]`).scrollIntoView({block:'start',behavior:'auto'})}
   return;
  }
- const pagingButton=e.target.closest('.paging button');
- if(pagingButton&&!pagingButton.disabled)pageSegment(adjacentSegment(state.segment,pagingButton.id==='previous'?-1:1));
+ const pagingButton=e.target.closest('#previous,#next');
+ if(pagingButton&&!pagingButton.disabled)navigateTo(adjacentSegment(state.segment,pagingButton.id==='previous'?-1:1));
  if(e.target.id==='follow'){
   state.follow=!state.follow;updateFollowControl();
   if(state.follow){state.notesFollow=true;state.paragraph=-1;const now=videoState();if(now)syncPlaybackPosition(now.time);scrollTranscript(true)}
@@ -878,14 +1122,216 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hideSourcePeek();});
 new ResizeObserver(refreshReadingLayout).observe($('#main'));
 document.addEventListener('input',e=>{if(e.target.matches('[data-source-edit]')){editDrafts[e.target.dataset.sourceEdit]=e.target.value;persistDrafts();}});
 window.addEventListener('beforeunload',e=>{if(savingEdits.size||Object.entries(editDrafts).some(([id,text])=>text!==transcriptText(id))){e.preventDefault();e.returnValue='';}});
+// sheet-chrome:start
+// Reader chrome (user's mock, 2026-12-11: indigo, rounded cards, icon buttons, a collapsible chapter rail). Every
+// course and site shares the page shell, so the header fields, menu, help and chapter-list footer are built here.
+function svgIcon(name){
+ const paths={rail:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/>',
+  more:'<circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/>',
+  play:'<path d="M6.5 4v16l13.5-8z"/>',next:'<path d="m9 6 6 6-6 6"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  sparkles:'<path d="M10 3.5 11.6 8a2 2 0 0 0 1.3 1.3l4.6 1.6-4.6 1.6a2 2 0 0 0-1.3 1.3L10 18.5l-1.6-4.7a2 2 0 0 0-1.3-1.3L2.5 10.9l4.6-1.6A2 2 0 0 0 8.4 8z"/><path d="M18.5 3v4M16.5 5h4M19 16v3M17.5 17.5h3"/>',
+  book:'<path d="M3 5.5h5.5A3.5 3.5 0 0 1 12 9v11a2.5 2.5 0 0 0-2.5-2.5H3z"/><path d="M21 5.5h-5.5A3.5 3.5 0 0 0 12 9v11a2.5 2.5 0 0 1 2.5-2.5H21z"/>',
+  slides:'<path d="M2.5 4h19"/><path d="M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4"/><path d="m8 21 4-5 4 5"/>',
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  hide:'<path d="M10 5.2A9 9 0 0 1 12 5c6 0 9.5 7 9.5 7a15 15 0 0 1-2 2.8"/><path d="M6.6 6.6C3.9 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9 9 0 0 0 4.4-1.1"/><path d="M14.1 14.1a3 3 0 0 1-4.2-4.2"/><path d="m3 3 18 18"/>',
+  restore:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/>',
+  expand:'<path d="M8 3.5H5.5a2 2 0 0 0-2 2V8M20.5 8V5.5a2 2 0 0 0-2-2H16M3.5 16v2.5a2 2 0 0 0 2 2H8M16 20.5h2.5a2 2 0 0 0 2-2V16"/>',
+  pen:'<path d="M12 3.5H5.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V12"/><path d="M17.8 3.2a2 2 0 0 1 2.9 2.9L12 14.8l-3.8 1 1-3.8z"/>',
+  video:'<rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m21.5 8-6 4 6 4z"/>',
+  help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.4"/><path d="M12 17h.01"/>'};
+ return `<svg class="icon icon-${name}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name]||''}</svg>`;
+}
+function navDocked(){return typeof window==='undefined'||window.innerWidth>800;}
+function chapterFieldHTML(s,index){
+ const total=DATA.segments.filter((x,i)=>i>0&&!isSourceSegment(x)).length;
+ const label=index===0?`本講共 <b>${total}</b> 章`:isSourceSegment(s)?'原始畫面':`第 <b>${index}</b> 章／共 ${total} 章`;
+ return `<span class="field-label">${label}</span><h1 title="${esc(s.title)}">${esc(s.title)}</h1>`;
+}
+function updateSheetTime(s){const t=$('#sheet-time');if(t)t.textContent=`${stamp(s.start)}–${stamp(s.end)}`;}
+// Chapters read: one stays marked once it has been on screen for 20 seconds. Kept per course in this browser.
+const READ_KEY='lecturethread:read-chapters:v1:'+DATA.youtube_id;
+let readTimer=null;
+function readChapters(){
+ try{const saved=JSON.parse(localStorage.getItem(READ_KEY)||'[]');return new Set(Array.isArray(saved)?saved.filter(i=>Number.isInteger(i)&&DATA.segments[i]):[]);}
+ catch{return new Set();}
+}
+function watchReading(index){
+ clearTimeout(readTimer);
+ readTimer=setTimeout(()=>{
+  if(state.segment!==index)return;
+  const read=readChapters();if(read.has(index))return;
+  read.add(index);try{localStorage.setItem(READ_KEY,JSON.stringify([...read]));}catch{}
+  renderNav($('#search').value);
+ },20000);
+}
+function updateNavProgress(){
+ const count=$('#nav-progress');if(!count)return;
+ const chapters=DATA.segments.map((s,i)=>i).filter(i=>i>0&&!isSourceSegment(DATA.segments[i]));
+ const read=readChapters(),done=chapters.filter(i=>read.has(i)).length;
+ count.innerHTML=`<b>${done}</b>／${chapters.length}<span class="progress-label"> 章讀過</span>`;
+ const bar=$('#nav-progress-bar');if(bar)bar.style.width=(chapters.length?done/chapters.length*100:0)+'%';
+ count.title=`已讀 ${done} 章，共 ${chapters.length} 章`;
+ const clear=$('#clear-read');if(clear)clear.hidden=!read.size;
+}
+// Chapter changes the reader asks for (list, arrows, keys) add a history entry, so Back returns to the last chapter.
+let historyPush=false;
+function writeHash(index){
+ const hash='#seg-'+(index+1);
+ try{if(location.hash!==hash)history[historyPush?'pushState':'replaceState'](null,'',hash);}catch{}
+ historyPush=false;
+}
+function navigateTo(index){
+ if(!DATA.segments[index]||index===state.segment)return;
+ historyPush=true;pageSegment(index);historyPush=false;
+}
+function followHash(){
+ const match=location.hash.match(/^#seg-(\d+)$/);if(!match)return;
+ const index=Number(match[1])-1;
+ if(DATA.segments[index]&&index!==state.segment&&!savingEdits.size)pageSegment(index);
+}
+let navMode=null;
+function syncNavMode(){
+ const nav=$('#chapter-nav'),toggle=$('#toggle-nav');if(!nav||!toggle)return;
+ const docked=navDocked();
+ if(docked){
+  const collapsed=navCollapsed??window.innerWidth<=1360;
+  document.body.classList.toggle('nav-collapsed',collapsed);document.body.classList.remove('nav-open');
+  $('#chapter-dock')?.classList.remove('is-open');nav.hidden=false;nav.inert=false;setDrawerBackdrop(false);
+  toggle.setAttribute('aria-expanded',String(!collapsed));
+ }else if(navMode!=='drawer'){
+  document.body.classList.remove('nav-collapsed','nav-open');nav.hidden=true;nav.inert=true;setDrawerBackdrop(false);
+  toggle.setAttribute('aria-expanded','false');
+ }
+ navMode=docked?'docked':'drawer';
+}
+function mountSheetChrome(){
+ const header=document.querySelector('body>header');
+ if(!header||header.classList.contains('sheet'))return;
+ const brand=header.querySelector(':scope>strong'),course=header.querySelector('.course-title'),head=$('#reading-head');
+ const toolbar=header.querySelector('.toolbar'),info=header.querySelector('.course-info'),status=$('#layout-storage-status');
+ const navButton=$('#toggle-nav'),transcriptButton=$('#toggle-transcript');
+ if(!brand||!course||!head||!toolbar||!navButton||!transcriptButton)return;
+ header.classList.add('sheet');
+ const skip=document.createElement('a');skip.className='skip-link';skip.href='#notes-scroll';skip.textContent='跳到講義內容';
+ skip.addEventListener('click',e=>{e.preventDefault();$('#notes-scroll')?.focus();});
+ document.body.prepend(skip);
+ navButton.classList.add('icon-button','rail-toggle');navButton.innerHTML=svgIcon('rail');
+ navButton.setAttribute('aria-label','章節列表');navButton.title='收合或展開章節列表';
+ const side=document.createElement('div');side.className='sheet-side';side.append(navButton,brand);
+ const courseField=document.createElement('div');courseField.className='sheet-field sheet-course';
+ courseField.innerHTML='<span class="field-label">課程</span>';courseField.append(course);
+ // The field holds a short name (code box + the part before the first ：); the full name stays in the tooltip.
+ const fullCourse=course.textContent.trim(),[courseCode,...courseRest]=fullCourse.split(/[｜|]/);
+ const courseName=(courseRest.length?courseRest.join('｜'):fullCourse).split('：')[0].trim()||fullCourse;
+ course.title=fullCourse+(course.title&&course.title!==fullCourse?'\n'+course.title:'');
+ course.innerHTML=(courseRest.length&&courseCode.trim()?`<span class="course-code">${esc(courseCode.trim())}</span>`:'')+esc(courseName);
+ head.classList.add('sheet-field','sheet-chapter');
+ const time=document.createElement('span');time.className='time-chip sheet-time';time.title='本章時間';
+ time.innerHTML=`${svgIcon('clock')}<span class="visually-hidden">本章時間 </span><span id="sheet-time"></span>`;
+ transcriptButton.innerHTML=`${svgIcon('book')}<span class="button-label">${esc(transcriptButton.textContent.trim()||'閱讀稿')}</span>`;
+ const more=document.createElement('div');more.className='more-wrap';
+ more.innerHTML=`<button type="button" id="more-menu" class="icon-button" aria-label="更多選項" aria-expanded="false" aria-controls="more-panel">${svgIcon('more')}</button><div id="more-panel" hidden><div class="menu-group menu-phone"></div><div class="menu-group" id="menu-display"></div><div class="menu-group"><button type="button" class="menu-item" data-open-help>閱讀說明與快捷鍵</button></div></div>`;
+ if(info)more.querySelector('#more-panel').append(info);
+ const controls=header.querySelector('.reader-controls');
+ const extras=[...toolbar.children,...(controls?.children||[])].filter(el=>![info,status,controls,navButton,transcriptButton].includes(el));
+ toolbar.classList.add('sheet-actions');
+ toolbar.replaceChildren(...[status,...extras,time,transcriptButton,more].filter(Boolean));
+ header.replaceChildren(side,courseField,head,toolbar);
+ const nav=$('#chapter-nav');
+ if(nav&&!nav.querySelector('.nav-foot')){
+  // Collapsed, the rail starts with a search button: it opens the list with the search box focused.
+  const find=document.createElement('button');find.type='button';find.className='icon-button rail-search';find.innerHTML=svgIcon('search');
+  find.setAttribute('aria-label','搜尋章節');find.title='展開章節列表並搜尋';
+  find.addEventListener('click',()=>{setNav(true);$('#search')?.focus();});
+  nav.prepend(find);
+  const search=$('#search');
+  if(search){const box=document.createElement('div');box.className='search-box';search.before(box);box.innerHTML=svgIcon('search');box.append(search);}
+  const foot=document.createElement('div');foot.className='nav-foot';
+  foot.innerHTML=`<p class="nav-legend" aria-hidden="true"><span><i class="bubble is-read"></i>讀過</span><span><i class="bubble is-now"></i>正在看</span><span><i class="bubble"></i>還沒看</span></p><div class="nav-progress"><span class="progress-track" aria-hidden="true"><i id="nav-progress-bar"></i></span><span id="nav-progress"></span><button type="button" id="clear-read" class="text-button" hidden>清除讀過記號</button></div><button type="button" class="text-button nav-help" data-open-help aria-label="閱讀說明與快捷鍵">${svgIcon('help')}<span class="nav-help-text">閱讀說明</span></button>`;
+  nav.append(foot);
+ }
+}
+function setMenu(open){
+ const panel=$('#more-panel'),button=$('#more-menu');if(!panel||!button)return;
+ if(open){
+  // Phones hide the header buttons; the menu repeats them with their on/off state.
+  panel.querySelector('.menu-phone').innerHTML=[...document.querySelectorAll('.sheet-actions>button')].map(b=>
+   `<button type="button" class="menu-item" data-proxy="${esc(b.id)}" aria-pressed="${b.getAttribute('aria-pressed')??b.getAttribute('aria-expanded')??'false'}"><span>${esc(b.textContent)}</span><span class="switch" aria-hidden="true"></span></button>`).join('');
+ }
+ panel.hidden=!open;button.setAttribute('aria-expanded',String(open));
+}
+let helpOpener=null;
+function helpHTML(){
+ const name=DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿',reading=!!DATA.reading_paragraphs?.length;
+ return `<div class="help-head"><h2 id="help-title">閱讀說明</h2><button type="button" class="icon-button" data-close-help aria-label="關閉閱讀說明">${svgIcon('close')}</button></div><div class="help-body">
+<h3>怎麼讀</h3><ul><li>講義每章分成（一）（二）等小段。點一段，下方${name}會標出老師講這段時說的話。</li><li>按小段旁的 ▶ 時間，從那裡播放影片；播放時講義和${name}會跟著往下走。</li><li>自己捲動${name}會暫停跟隨，按「回到播放位置」就會接回來。</li><li>${name}上方的搜尋框只找這一章：Enter 跳到下一個，Shift+Enter 回上一個。</li></ul>
+<h3>名詞</h3><dl><dt>${name}</dt><dd>${reading?'老師上課說的話整理成好讀的版本：補上標點、刪掉口頭重複，每句仍保留原本的時間。':'老師上課說的話，依時間分段。'}</dd>${reading?`<dt>原話</dt><dd>逐字聽寫的原句。滑鼠移到${name}的句子上就會顯示，可在${name}的 ⋯ 裡關掉。</dd>`:''}<dt>投影片畫面</dt><dd>老師當下投影的畫面。同一張投影片再出現，或上面多了筆記，都會各留一份。</dd></dl>
+<h3>顏色</h3><ul class="help-keys"><li><span class="key-linked">淺藍底</span>：目前這段講義對應的${name}。</li><li><span class="key-speaking">藍字加底線</span>：正在播放的那一句。</li></ul>
+<h3>左側章節列</h3><ul class="help-keys"><li><i class="bubble is-read"></i>讀過：在這章停留超過 20 秒</li><li><i class="bubble is-now"></i>正在看；右上角的橘點表示這章還沒算讀過</li><li><i class="bubble"></i>還沒看</li></ul><p>左上角的按鈕可以把章節列收成只剩編號；收合時按放大鏡會展開並搜尋。</p>
+<h3>快捷鍵</h3><dl class="help-shortcuts"><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>上一章／下一章</dd><dt><kbd>/</kbd></dt><dd>搜尋章節</dd><dt><kbd>T</kbd></dt><dd>打開或收起${name}</dd><dt><kbd>?</kbd></dt><dd>打開這份說明</dd><dt><kbd>Esc</kbd></dt><dd>一次關一層：提示、說明、選單、章節列，最後才收起${name}</dd></dl></div>`;
+}
+function setHelp(open,opener=null){
+ let panel=$('#help-panel');
+ if(open&&!panel){
+  panel=document.createElement('section');panel.id='help-panel';panel.hidden=true;panel.tabIndex=-1;
+  panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','help-title');panel.innerHTML=helpHTML();
+  document.body.append(panel);
+ }
+ if(!panel||panel.hidden===!open)return;
+ if(open){helpOpener=opener||document.activeElement;panel.hidden=false;panel.focus();}
+ else{panel.hidden=true;const back=helpOpener;helpOpener=null;if(back?.isConnected)back.focus({preventScroll:true});}
+}
+document.addEventListener('click',e=>{
+ const t=e.target;
+ if(t.closest('#more-menu')){setMenu($('#more-panel').hidden);return;}
+ const proxy=t.closest('[data-proxy]');
+ if(proxy){const inMenu=!!proxy.closest('#more-panel');setMenu(false);$('#'+proxy.dataset.proxy)?.click();(inMenu?$('#more-menu'):proxy).focus({preventScroll:true});return;}
+ const help=t.closest('[data-open-help]');
+ if(help){const opener=help.closest('#more-panel')?$('#more-menu'):help.closest('.tools-card')?$('#sources .tools-handle'):help;setMenu(false);setTools(false);setHelp(true,opener);return;}
+ if(t.closest('[data-close-help]')){setHelp(false);return;}
+ if(t.id==='clear-read'){try{localStorage.removeItem(READ_KEY);}catch{}renderNav($('#search').value);$('#search')?.focus();return;}
+ if($('#more-panel')&&!$('#more-panel').hidden&&!t.closest('.more-wrap'))setMenu(false);
+});
+// Escape closes one layer per press, innermost first, and returns focus to what opened it. The transcript
+// editor, the slide dialog and the 白話對照 view keep their own Escape handling.
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||$('#slide-dialog')?.open||e.target.matches?.('[data-source-edit]'))return;
+ const done=()=>{e.preventDefault();e.stopImmediatePropagation();};
+ if(peekSentence){hideSourcePeek();done();return;}
+ const help=$('#help-panel');if(help&&!help.hidden){setHelp(false);done();return;}
+ const menu=$('#more-panel');if(menu&&!menu.hidden){setMenu(false);$('#more-menu').focus();done();return;}
+ if($('#sources .transcript-header')?.classList.contains('is-open')){setTools(false);$('#sources .tools-handle').focus();done();return;}
+ if(document.body.classList.contains('explain-open'))return;
+ if(!navDocked()&&!$('#chapter-nav').hidden){setNav(false,false);$('#toggle-nav').focus();done();}
+},true);
+// Single keys outside text fields: [ ] chapters, / search, T transcript, ? help.
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+ if(e.target.closest?.('input,textarea,select,[contenteditable]')||document.body.classList.contains('explain-open')||$('#slide-dialog')?.open)return;
+ if(e.key==='['||e.key===']'){const target=adjacentSegment(state.segment,e.key===']'?1:-1);if(target>=0){e.preventDefault();navigateTo(target);}return;}
+ if(e.key==='/'){e.preventDefault();if(!navDocked()||document.body.classList.contains('nav-collapsed'))setNav(true,false);$('#search').focus();return;}
+ if(e.key==='t'||e.key==='T'){e.preventDefault();setTranscript($('#sources').hidden,true,false);return;}
+ if(e.key==='?'){e.preventDefault();setHelp($('#help-panel')?.hidden!==false);}
+});
+addEventListener('popstate',followHash);addEventListener('hashchange',followHash);
+addEventListener('resize',syncNavMode);
+// sheet-chrome:end
 restoreLayoutPreferences();
+mountSheetChrome();
 mountThemeButton();
+mountTranscriptBar();
+syncNavMode();
+requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('nav-ready')));
 if(!DATA.read_only)restoreDrafts();
+// Layout is measured while the page is still empty (cheap); the chapter render that follows reuses it.
+setSplit(splitFraction);
+setTranscript(transcriptOpen,false,false);
 const initial=Number(location.hash.match(/^#seg-(\d+)$/)?.[1]||1)-1;
 showSegment(Math.max(0,Math.min(initial,DATA.segments.length-1)));
 window.addEventListener('pagehide',saveVideoState);
-restoreVideoState();
-setTranscript(transcriptOpen,false,false);
+// Deferred: restoring can open the YouTube player, whose loader state (youtubeAPI) is declared further down.
+setTimeout(restoreVideoState);
 if(!DATA.read_only)loadManualEdits();
 
 let youtubeAPI=null;
@@ -908,7 +1354,7 @@ async function playYouTubeRange(start,end,label,resume=null){
  $('#media-area').classList.add('playing');$('#slide-view').hidden=true;
  $('#video-view').hidden=false;$('#video-tools').hidden=false;$('#lesson-video').hidden=true;
  $('#video-youtube').href=youtubeAt(start);
- const message=$('#video-message');message.textContent='正在載入 YouTube…';
+ const message=$('#video-message');message.textContent='正在載入 YouTube…';message.classList.remove?.('is-error');
  let ready=false,finished=false,pendingRate=resume?.rate;
  playbackRange.seekTo=(time,keepPaused=false)=>{
   if(request!==playbackRequest)return;
@@ -945,9 +1391,14 @@ async function playYouTubeRange(start,end,label,resume=null){
      // The rate only sticks once the video is cued (5) or playing (1).
      if(pendingRate&&[1,5].includes(event.data)){event.target.setPlaybackRate(pendingRate);pendingRate=null;}
      if(event.data===1){if(finished){playbackRange.free=true;finished=false;}message.textContent='';}
-     else updateSpeaking(null);
+     else if(event.data===2)updateSpeaking(event.target.getCurrentTime(),true);
+     else if(event.data!==3)updateSpeaking(null);
     },
-    onError:()=>{if(request===playbackRequest)message.textContent='此影片無法嵌入播放，請使用「在 YouTube 開啟」。';}
+    onError:()=>{if(request===playbackRequest)showYouTubeFallback(message,`此影片無法嵌入播放。請按上方「在 YouTube 開啟」，從 ${stamp(start)} 接著看；這裡先顯示投影片。`);}
    }});
- }catch(error){if(request===playbackRequest)message.textContent=error.message;}
+ }catch(error){if(request===playbackRequest)showYouTubeFallback(message,error.message);}
+}
+function showYouTubeFallback(message,text){
+ message.textContent=text;message.classList.add('is-error');
+ $('#video-view').hidden=true;$('#slide-view').hidden=false;$('#video-tools').hidden=false;
 }

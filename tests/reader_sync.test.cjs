@@ -66,7 +66,7 @@ state.follow = false;
 setParagraph(2);
 assert.equal(utterances[2].linked, true, 'turning follow off should retain highlighting');
 assert.equal(scrollCalls, 1, 'turning follow off must preserve the transcript position');
-assert.equal(status.textContent, '20–30 · 對應 1 句');
+assert.equal(status.textContent, '對應 1 句');
 `;
  runInNewContext(harness + functions + checks, {require});
 });
