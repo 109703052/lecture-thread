@@ -128,6 +128,21 @@ Related: [課程格式](courses.md)、[講義規格](../profiles/computer-scienc
 
 已有 `editorial_chapters.json` 的課程，舊 Worker 的前置檢查與作者階段會拒絕再次呼叫本機文字模型。修改正文後應重新執行發布命令。來源覆蓋通過不等同內容完全正確；未聽音確認的疑點仍須保留。
 
+### 白話解說（白話對照）
+
+講義發布後，依 [白話解說規格](../profiles/computer-science/explanation-spec.md) 為每段講義寫白話解說，閱讀頁會多出「白話對照」按鈕：左邊閱讀稿、右邊白話解說。
+
+```powershell
+# 分段給撰寫者；檢查一個部分；產生全講連貫檢查用的總覽；組裝成 course/explanations.json；查看是否過期
+.\.venv\Scripts\python.exe explanation_layer.py prep --course output/jobs/任務ID/course.local.json --parts 4
+.\.venv\Scripts\python.exe explanation_layer.py check --course output/jobs/任務ID/course.local.json E1
+.\.venv\Scripts\python.exe explanation_layer.py render --course output/jobs/任務ID/course.local.json
+.\.venv\Scripts\python.exe explanation_layer.py build --course output/jobs/任務ID/course.local.json
+.\.venv\Scripts\python.exe explanation_layer.py status --course output/jobs/任務ID/course.local.json
+```
+
+組裝後重新執行上面的發布命令，閱讀頁才會帶上白話對照。工作檔在 `data/explain-work/任務ID/`。之後講義某段改了，對應的白話解說也要更新；沒更新時發布與 `--check` 都會失敗並列出段落。
+
 ## 本機驗證範圍（2026-10-21，歷史紀錄）
 
 以下是舊整夜路線當時的驗收紀錄，測試數量不是目前結果；目前的測試命令與驗收見 [開發與測試](development.md) 及 [公開準備狀態](open-source-readiness.md)。

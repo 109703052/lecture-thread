@@ -6,6 +6,7 @@ from reading_layer import load_reading_paragraphs
 from bilingual_layer import load_translations
 from course_config import load_course
 from editorial_content import load_editorial, editorial_segments
+from explanation_layer import inject_view, load_explanations
 ROOT=Path(__file__).resolve().parent
 
 def align(start,end,transcript):
@@ -56,6 +57,8 @@ def build(course=None, *, publish_dir=None, audio_url=None):
     evidence=json.loads((OUT/'slide_evidence.json').read_text(encoding='utf-8'))
     tx=json.loads((OUT/'transcript.corrected.json').read_text(encoding='utf-8'))
     editorial=load_editorial(OUT,evidence)
+    # 白話解說 (one plain-language explanation per notes paragraph) adds the 白話對照 view; outdated ones stop the build.
+    explanations=load_explanations(OUT,editorial)
     if editorial:
         segments=editorial_segments(editorial,evidence,tx,lambda image:course.url_for(OUT/'slides'/image))
     else:
@@ -136,6 +139,8 @@ def build(course=None, *, publish_dir=None, audio_url=None):
                               '預設閱讀稿整理口語與重複，每段保留來源時間。滑鼠移到句子上（觸控為點一下）可看對應的校訂原話；「查看校訂原話」可聽單句及校字；儲存只修改原話，閱讀稿另存。原話變動後，該段暫時顯示最新原話，待閱讀稿重新核對。')
     html=html.replace('COURSE_TITLE',html_module.escape(display_title)).replace('COURSE_DESCRIPTION',html_module.escape(course.description,quote=True))
     html=html.replace('/*READER_CSS*/',(ROOT/'reader.css').read_text(encoding='utf-8'),1).replace('/*READER_JS*/',(ROOT/'reader.js').read_text(encoding='utf-8'),1).replace('__COURSE_PAYLOAD__',payload,1)
+    if explanations:
+        html=inject_view(html,explanations)
     output.write_text(html,encoding='utf-8')
     if publish_dir is None:
         (OUT/'reading_alignment.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')

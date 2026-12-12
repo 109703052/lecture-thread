@@ -117,6 +117,7 @@ git -C vendor/lecture-to-notes checkout --detach $upstreamRevision
 | 舊整夜路線 | `lecture.cmd prepare`／`start`／`status`／`resume`／`serve` | 下載或讀取影片、Whisper 轉錄、每 2 秒抽圖、OCR、VLM、grounding、本機文字模型分批寫講義初稿、建置閱讀頁與待核對清單；可背景執行與失敗續跑 | 不使用原始投影片，也不使用 `visual` 的配對、比較畫面或快取；講義為待抽查的 AI 初稿 |
 | 原始投影片核對 | `lecture.cmd visual --job ... --references ... --out ... [--ocr-regions]` | 對既有任務的影片與原稿做頁面配對、換頁補抓、局部差異與選用的區域 OCR，輸出獨立核對資料 | 不啟動 Ollama，不改寫正式證據，不撰寫或發布講義；完成狀態是 `review_required` |
 | 直接撰寫與發布 | `editorial_publish.py --course ...`（`--check` 只驗證） | 讀取 AI 助理（`author`：Codex 或 Claude Code）依 [講義規格](../profiles/computer-science/note-spec.md) 直接撰寫的 `editorial_chapters.json`，驗證來源與時間後建置閱讀頁 | 不呼叫任何模型；撰寫本身不是自動化步驟 |
+| 白話解說 | `explanation_layer.py prep／check／render／build／status --course ...` | 依 [白話解說規格](../profiles/computer-science/explanation-spec.md) 分段給 AI 助理撰寫、檢查 Markdown 與內容遺漏，組裝成 `course/explanations.json`（每段記下對應講義段落的來源範圍與內容 hash）；`build_reader.py` 有此檔時加入白話對照畫面（`explain_view.js/css`），講義改過而白話解說未更新時建置失敗 | 不呼叫任何模型；撰寫與審閱由 AI 助理完成 |
 
 三條路線之間的銜接（原稿核對結果 → 畫面證據、校訂層、閱讀稿）目前以範例專用工具補上，完整操作與限制見 [原創端到端範例](end-to-end-example.md)。
 

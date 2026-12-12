@@ -202,6 +202,13 @@ def audit_publication(manifest):
         raise ValueError('Published coverage report does not match current sources')
     if (ROOT/'reader.js').read_text(encoding='utf-8') not in payload:
         raise ValueError('Reader JavaScript has changed; rebuild the reader before delivery')
+    # 白話解說 must match the current notes, and the page must carry exactly the current explanations.
+    from explanation_layer import load_explanations, view_parts
+    explanations = load_explanations(out, doc)
+    if explanations and not all(part in payload for part in view_parts(explanations)):
+        raise ValueError('Reader 白話對照 differs from the current explanations; rebuild the reader before delivery')
+    if not explanations and 'id="explain-data"' in payload:
+        raise ValueError('Reader still shows 白話對照 but the course has no explanations; rebuild the reader')
     return dict(course_id=course.id, chapters=len(doc['chapters']),
                 occurrences=len(evidence), transcript_segments=len(data['transcript']),
                 raw_transcript_unchanged=True, author=doc['author'], metadata_valid=True)

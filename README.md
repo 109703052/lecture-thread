@@ -71,6 +71,7 @@ LectureThread 目前是 Windows 本地研究原型，原始碼公開於 GitHub�
 - [閱讀器使用說明](docs/reader-guide.md)：播放、版面調整、逐字稿修訂與保存。
 - [課程設定](docs/courses.md)：載入自己已準備好的講義、逐字稿及媒體資料。
 - [新課程整理規範](profiles/computer-science/note-spec.md)：投影片校訂、保留原話的 AI 修順閱讀稿、講義與清單連動更新，以及發布前驗收。
+- [白話解說規格](profiles/computer-science/explanation-spec.md)：為每段講義另寫白話解說，在閱讀頁「白話對照」與閱讀稿並排；撰寫、審閱、全講連貫檢查與講義更新後的連動。
 - [睡前處理一堂課](docs/overnight.md)：從影片開始、查看進度、失敗續跑及閱讀成果。
 - [原創端到端範例](docs/end-to-end-example.md)：用原創影片與 PDF 逐步走過 ASR、視覺核對、人工修訂、講義撰寫與閱讀頁，並說明換成自己的素材時要做什麼。
 - [開發與測試](docs/development.md) · [參與貢獻](CONTRIBUTING.md)：開發環境、與 CI 相同的測試命令、程式架構與參與方式。
