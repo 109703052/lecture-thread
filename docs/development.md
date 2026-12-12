@@ -66,7 +66,7 @@ node --test "tests/*.test.cjs"
 | 類別 | 條件 | 內容 |
 |---|---|---|
 | 一般開發測試 | 只需 `requirements-dev.txt` | 課程設定、閱讀器建置、逐字稿與人工修訂保存、HTTP 媒體範圍、任務管線狀態與鎖、原稿配對、差異比較、OCR／裁切／畫面快取完整性、原創端到端範例的產生器與銜接工具（`tests/test_e2e_example.py`，不呼叫語音合成、ASR 或模型）等；以及全部 Node 閱讀器測試 |
-| MCP 測試 | 只需 `requirements-dev.txt` | `tests/test_course_query.py`：純查詢、資料層、來源 ID、出現紀錄、revision、路徑邊界、大小上限與唯讀檢查；`tests/test_mcp_protocol.py`：以官方 SDK client 實際啟動 stdio server，完成握手、tools/list、四個工具呼叫、錯誤、stdout 純度與關閉。沒有建立 symlink 權限的機器會跳過一項 symlink 案例並列出原因 |
+| MCP 測試 | 只需 `requirements-dev.txt` | `tests/test_course_quality.py`：來源品質、人工修訂版本與疑點對應；`tests/test_course_discovery.py`：正式成果發現、排除、reader 優先、重複課程與 junction 邊界；`tests/test_course_query.py`：純查詢、資料層、來源 ID、出現紀錄、revision、路徑邊界、大小上限與唯讀檢查；`tests/test_mcp_protocol.py`：以官方 SDK client 實際啟動 stdio server，完成握手、tools/list、四個工具呼叫、錯誤、stdout 純度與關閉。沒有建立 symlink 權限的機器會跳過一項 symlink 案例並列出原因 |
 | 合成影片測試 | 另需 FFmpeg／ffprobe | `tests/test_comparison_frames.py`、`tests/test_visual_efficiency.py` 的 FFmpeg 案例、`tests/test_lecture_pipeline.py` 的抽圖案例。以程式產生的短片驗證，不使用真實課程 |
 | 選用整合測試 | 需要上游 checkout 或本機課程匯出 | `tests/test_cs_profile.py`、`tests/test_visual_pipeline.py` 的上游 quick_ocr 案例、`tests/test_viewer_sync.py`。原始碼不含這些資料，會明確跳過 |
 

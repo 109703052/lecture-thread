@@ -51,6 +51,58 @@ def params(reg, cwd):
     return StdioServerParameters(command=str(PYTHON), args=[str(SERVER), '--registry', str(reg)], cwd=str(cwd))
 
 
+def test_default_discovery_over_stdio(workspace):
+    from test_course_discovery import published
+    published(workspace, 'memory')
+    published(workspace / 'output/jobs/pipeline-smoke', 'smoke')
+    published(workspace / 'output/jobs/hidden-course', 'hidden')
+    elsewhere = workspace / 'unrelated'
+    elsewhere.mkdir()
+    # Substitute only the server's project root; exercise its real default CLI and protocol.
+    script = (f'import sys; sys.path.insert(0, {str(ROOT)!r}); '
+              f'import lecture_mcp_server as s; s.ROOT=s.Path({str(workspace)!r}); '
+              'raise SystemExit(s.main(["--exclude-course", "hidden"]))')
+    before = tree_state(workspace)
+
+    async def exercise():
+        server = StdioServerParameters(command=str(PYTHON), args=['-c', script], cwd=str(elsewhere))
+        async with stdio_client(server) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                listing = payload(await session.call_tool('list_courses', {}))
+                assert [c['id'] for c in listing['data']['courses']] == ['memory']
+                result = await session.call_tool('search_course', dict(course_id='memory', query='queue'))
+                assert not result.is_error and payload(result)['data']['results']
+                result = await session.call_tool('get_source_context', dict(course_id='memory', source_ids=[0]))
+                assert not result.is_error
+                result = await session.call_tool('get_slide_occurrences', dict(course_id='memory'))
+                assert not result.is_error
+    asyncio.run(exercise())
+    assert tree_state(workspace) == before
+
+
+def test_quality_is_visible_to_real_mcp_client(setup):
+    from test_course_quality import records
+    reg, cwd, root = setup
+    records(root / 'a')
+
+    async def exercise():
+        async with stdio_client(params(reg, cwd)) as (read, write):
+            async with ClientSession(read, write) as session:
+                init = await session.initialize()
+                assert 'human review' in init.instructions and 'quality' in init.instructions
+                search = await session.call_tool('search_course', dict(course_id='synthetic', query='Enqueue'))
+                assert payload(search)['data']['results'][0]['quality']['manual_edit_count'] == 1
+                context = await session.call_tool('get_source_context', dict(
+                    course_id='synthetic', source_ids=[1], before=0, after=0))
+                source = payload(context)['data']['sources'][0]
+                assert source['quality']['manual_edit']['text'] == 'Manual alternative'
+                assert source['quality']['editorial_checks'][0]['message'] == 'Slide and speech may disagree'
+                assert source['quality']['human_audio_review'] == 'not_established'
+                assert len(context.model_dump_json(by_alias=True, exclude_none=True).encode('utf-8')) <= 65536
+    asyncio.run(exercise())
+
+
 def server_children():
     return [p for p in psutil.Process().children(recursive=True)
             if any('lecture_mcp_server.py' in part for part in _cmdline(p))]

@@ -1,6 +1,6 @@
 # LectureThread MCP 第一版設計
 
-狀態：第一版已依本規格實作並在本機驗收（2026-10-30）；安裝、設定與工具介面以 [MCP server 操作文件](mcp.md) 為準。本文保留原設計，並在文末列出最終實作的差異。相關取捨見 [ADR 0004](architecture/adr/0004-read-only-course-mcp.md)。
+狀態：第一版已依本規格實作並在本機驗收（2026-10-30）；安裝、設定與工具介面以 [MCP server 操作文件](mcp.md) 為準。本文保留原設計，並在文末列出最終實作的差異。相關取捨見 [ADR 0004](architecture/adr/0004-read-only-course-mcp.md) 與 [ADR 0005](architecture/adr/0005-automatic-course-discovery.md)。
 
 ## 目標與範圍
 
@@ -15,7 +15,7 @@
 - `lecture_mcp_server.py`：SDK 註冊、參數驗證、錯誤與回傳格式轉接；所有日誌走 stderr，stdout 只供協定使用。
 - `course_query.py`：純查詢邏輯、來源驗證、快照、搜尋與 occurrence 查詢；可不透過 MCP 測試。
 - `mcp.courses.example.json`：僅列 `courses/demo.json` 的可公開登錄範例。
-- 本機設定 `mcp.courses.local.json`：實作時新增精確 ignore 規則；登錄使用者允許查詢的課程，不能自動掃描所有 output/jobs。
+- 本機設定 `mcp.courses.local.json`：實作時新增精確 ignore 規則；供明確 `--registry` 模式使用；預設改由 `course_discovery.py` 在既定位置自動發現正式課程。
 - `requirements-mcp.txt`：固定 SDK 與必要相依；不得引入 GPU、OCR 或 ASR。先驗證與現有 constraints 相容，再決定 CI 安裝方式。
 - `tests/test_course_query.py`、`tests/test_mcp_protocol.py`：邏輯測試與真實 stdio client/server 測試。
 - `docs/mcp.md`：實作後的安裝、client 設定、限制與展示步驟。
@@ -30,7 +30,7 @@ server 直接使用專案 `.venv` 啟動，不依賴 vendor 的工作目錄，�
 
 核准範圍固定為啟動時解析的課程目錄與 web root，並保存既有課程目錄的檔案系統身分。每次快照讀取前後都重新核對，拒絕目錄或上層路徑被 junction 替換；不能以替換後重新 resolve 的位置建立新邊界。有意更換整個目錄時須重新啟動 server。
 
-預設只登錄原創 demo。接雲端 AI 時，工具回傳內容可能送到該服務；本機 server 不等於資料完全留在本機。教材文字是資料，不能當成執行指令。
+預設自動發現正式成果；明確使用 `mcp.courses.example.json` 時只登錄原創 demo。接雲端 AI 時，工具回傳內容可能送到該服務；本機 server 不等於資料完全留在本機。教材文字是資料，不能當成執行指令。
 
 ## 資料層與快照
 
@@ -102,3 +102,11 @@ server 直接使用專案 `.venv` 啟動，不依賴 vendor 的工作目錄，�
 - **其餘欄位**：`get_source_context` 另回傳引用該來源的講義段落（`cited_by_notes`）；`get_slide_occurrences` 另回傳每次出現時間重疊的 `overlapping_source_ids`，但不回傳圖片檔名、`deck_text_layer` 或 OCR 線索。
 - **路徑邊界**：固定檔名逐一 resolve（含 symlink／junction），解析結果必須仍是課程資料夾內的同名一般檔案。hard link 無法從路徑辨識，列為已知限制。
 - **尚未驗證**：GitHub Actions 尚未實際執行新的 CI 步驟（變更未推送）。
+
+## 自動課程發現（2026-10-30）
+
+預設從根目錄 manifest、`courses/*.json` 與 `output/jobs/*` 的固定深度發現已發布課程，以有效 manifest、原始逐字稿與 HTML 存在為條件。排除測試、暫存、備份與連結轉向；同 job 的 reader manifest 優先，重複 ID 或目錄只保留第一筆，跳過原因寫 stderr。`--exclude-course ID` 可重複使用。清單在啟動時建立，課程異動後重新連接。`--registry` 模式維持原契約，不混入自動結果，亦不可同時指定排除參數。正式規則與命名限制見 [操作文件](mcp.md)。
+
+## 來源品質揭露（2026-10-30）
+
+`course_quality.py` 以唯讀方式將校訂紀錄、通過版本驗證的人工修訂與講義 checks 關聯至 source IDs；列課程、搜尋、來源上下文均包含品質資訊。人工文字另列而不改原稿；格式／版本不符不作可用證據，無紀錄不等於人工聽音確認。`transcript.corrections.json` 納入允許檔案與 revision，查詢契約 hash 更新以使舊 cursor 失效。講義 checks 未有結案契約，明標狀態未追蹤。詳細欄位、截斷與 AI 使用規則見 [操作文件](mcp.md)。

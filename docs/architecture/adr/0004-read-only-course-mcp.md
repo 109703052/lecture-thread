@@ -1,13 +1,13 @@
 # ADR 0004: 以本機唯讀 MCP 提供課程證據查詢
 
-Status: Proposed
+Status: Accepted
 Date: 2026-10-30
 
 ## Implementation status（2026-10-30）
 
 第一版已依決策與設計實作：`course_query.py`（純查詢）、`lecture_mcp_server.py`（SDK 轉接，`mcp==2.3.0`，stdio）、四個唯讀工具、公開 registry 範例與 [操作文件](../../mcp.md)。本機已通過純查詢測試、以官方 SDK client 實際啟動 stdio server 的協定測試、乾淨副本從零安裝與測試，以及 Claude Code 2.1.303 作為 AI host 的實際連接（[展示紀錄](../../mcp-ai-host-demo.md)）。
 
-仍維持 Proposed，差距只有一項：新增的 CI 步驟尚未在 GitHub Actions 實際執行（變更未提交、未推送）。Actions 在 `windows-2025` 上通過後改為 Accepted；若失敗，先修正再評估。與原設計的介面差異列在 [MCP 設計](../../mcp-design.md) 文末。
+提交 `c141982` 的 [Windows GitHub Actions](https://github.com/109703052/lecture-thread/actions/runs/41017747745) 已通過，包含 MCP 測試及 smoke check，因此改為 Accepted。後續預設課程選取方式由 [ADR 0005](0005-automatic-course-discovery.md) 調整為自動發現；明確 registry 模式仍保留。
 
 ## Context
 

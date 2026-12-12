@@ -526,7 +526,8 @@ def test_oversized_page_is_shortened_with_a_continuation(synthetic, monkeypatch)
 
 def test_context_too_large_fails_instead_of_dropping_requested_ids(synthetic, monkeypatch):
     queries, _ = synthetic
-    monkeypatch.setattr(course_query, 'MAX_RESPONSE_BYTES', 3000)
+    single = queries.get_source_context('synthetic', [1], before=0, after=0)
+    monkeypatch.setattr(course_query, 'MAX_RESPONSE_BYTES', course_query.encoded_size(single))
     assert error_code(lambda: queries.get_source_context('synthetic', [0, 1, 2, 3, 4, 5], before=2, after=2)) == \
         'RESULT_TOO_LARGE'
     assert len(queries.get_source_context('synthetic', [1], before=0, after=0)['data']['sources']) == 1
