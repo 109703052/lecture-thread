@@ -15,7 +15,7 @@ let playbackRange=null, playbackTimer=null;
 const PLAYBACK_TAIL=.3;
 let slidesHidden=false, splitFraction=.45;
 // Phones open on the notes; the 閱讀稿 button in the bottom bar brings the transcript up (a saved choice still wins).
-let transcriptFraction=null, navPinned=false, navCollapsed=null, transcriptOpen=!!DATA.reading_paragraphs?.length&&!(typeof window!=='undefined'&&window.innerWidth<=800);
+let transcriptFraction=null, transcriptWidthFraction=null, navPinned=false, navCollapsed=null, transcriptOpen=!!DATA.reading_paragraphs?.length&&!(typeof window!=='undefined'&&window.innerWidth<=800);
 const EDITS_KEY='lecturethread:transcript-edits:'+DATA.youtube_id+':'+DATA.transcript_revision;
 const DRAFTS_KEY=EDITS_KEY+':drafts';
 const LAYOUT_KEY='lecturethread:layout:v1:'+DATA.youtube_id;
@@ -45,6 +45,47 @@ function mountThemeButton(){
  button.addEventListener('click',toggleTheme);controls.prepend(button);applyTheme();
  darkQuery()?.addEventListener?.('change',applyTheme);
 }
+// ⋯ → 版面 (user request 2026-12-13, for 32-inch screens): one choice for every course, like the theme.
+// The page applies it only where it fits (activeLayout); the pictures mark where the 閱讀稿 goes.
+const LAYOUT_CHOICE_KEY='lecturethread:wide-layout';
+const LAYOUT_CHOICES=[
+ ['a','上下','閱讀稿在下方；很寬的螢幕會放大字','<rect x="2" y="2" width="15" height="12" rx="1.5"/><rect x="19" y="2" width="19" height="12" rx="1.5"/><rect class="is-transcript" x="2" y="16" width="36" height="8" rx="1.5"/>'],
+ ['b','三欄','閱讀稿在最右邊，從上到下整欄','<rect x="2" y="2" width="11" height="22" rx="1.5"/><rect x="15" y="2" width="11" height="22" rx="1.5"/><rect class="is-transcript" x="28" y="2" width="10" height="22" rx="1.5"/>'],
+ ['c','左右','影片下面接閱讀稿，講義在右邊整欄','<rect x="2" y="2" width="17" height="9" rx="1.5"/><rect class="is-transcript" x="2" y="13" width="17" height="11" rx="1.5"/><rect x="21" y="2" width="17" height="22" rx="1.5"/>'],
+ ['d','影片＋閱讀稿','只留影片和閱讀稿：影片在上，閱讀稿在下，不顯示講義','<rect x="9" y="2" width="22" height="12" rx="1.5"/><rect class="is-transcript" x="2" y="16" width="36" height="8" rx="1.5"/>'],
+];
+function savedLayoutChoice(){try{const v=localStorage.getItem(LAYOUT_CHOICE_KEY);return LAYOUT_CHOICES.some(([id])=>id===v)?v:'a';}catch{return 'a';}}
+function renderLayoutChoice(){
+ const group=$('#layout-choice');if(!group)return;
+ const choice=document.querySelector('.layout')?.dataset.layout||'a',active=activeLayout();
+ group.querySelectorAll('[data-layout-choice]').forEach(b=>{const on=b.dataset.layoutChoice===choice;b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1;});
+ const note=$('#layout-choice-note');note.hidden=choice===active;
+ if(choice!==active)note.textContent=`視窗寬度不到 ${LAYOUT_MIN_WIDTH[choice]} 像素，暫時用上下版面。`;
+}
+function setLayoutChoice(choice,remember=true){
+ const layout=document.querySelector('.layout');if(!layout)return;
+ layout.dataset.layout=choice;
+ if(remember){try{if(choice==='a')localStorage.removeItem(LAYOUT_CHOICE_KEY);else localStorage.setItem(LAYOUT_CHOICE_KEY,choice);}catch{}}
+ renderLayoutChoice();
+ if(!$('#sources').hidden){sizeTranscript();scrollTranscript();}
+ if($('#video-view'))updateMediaVisibility();
+ setSplit(splitFraction);
+}
+function mountLayoutChoice(){
+ const layout=document.querySelector('.layout');if(layout&&!layout.dataset.layout)layout.dataset.layout=savedLayoutChoice();
+ const controls=$('#menu-display');if(!controls||$('#layout-choice'))return;
+ const box=document.createElement('div');box.className='layout-choice';
+ box.innerHTML=`<span class="layout-choice-label" id="layout-choice-label">版面</span><div id="layout-choice" class="layout-options" role="radiogroup" aria-labelledby="layout-choice-label">${LAYOUT_CHOICES.map(([id,label,hint,panes])=>`<button type="button" role="radio" data-layout-choice="${id}" aria-checked="false" title="${hint}"><svg viewBox="0 0 40 26" aria-hidden="true">${panes}</svg><span>${label}</span></button>`).join('')}</div><p id="layout-choice-note" class="layout-choice-note" role="status" hidden></p>`;
+ controls.append(box);
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-layout-choice]');if(b)setLayoutChoice(b.dataset.layoutChoice);});
+ // A radio group: arrows move the choice and the focus together.
+ box.addEventListener('keydown',e=>{
+  const step={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!step||!e.target.closest('[data-layout-choice]'))return;
+  e.preventDefault();const ids=LAYOUT_CHOICES.map(([id])=>id),next=ids[(ids.indexOf(document.querySelector('.layout').dataset.layout||'a')+step+ids.length)%ids.length];
+  setLayoutChoice(next);box.querySelector(`[data-layout-choice="${next}"]`).focus();
+ });
+ renderLayoutChoice();
+}
 // Per tab, so a reload resumes the video but a later visit starts fresh.
 const VIDEO_KEY='lecturethread:video:v1:'+DATA.youtube_id;
 function restoreLayoutPreferences(){
@@ -54,11 +95,13 @@ function restoreLayoutPreferences(){
   if(typeof saved.transcriptOpen==='boolean')transcriptOpen=saved.transcriptOpen;
   if(typeof saved.navCollapsed==='boolean'&&typeof navCollapsed!=='undefined')navCollapsed=saved.navCollapsed;
   if(Number.isFinite(saved.slideFraction)&&saved.slideFraction>=.2&&saved.slideFraction<=.7)splitFraction=saved.slideFraction;
-  if(Number.isFinite(saved.transcriptFraction)&&saved.transcriptFraction>=.18&&saved.transcriptFraction<=.7)transcriptFraction=saved.transcriptFraction;
+  // .34 and .44 are the defaults the page stores by itself, so a wide screen can still pick its own default.
+  if(Number.isFinite(saved.transcriptFraction)&&saved.transcriptFraction>=.18&&saved.transcriptFraction<=.7&&![.34,.44].includes(saved.transcriptFraction))transcriptFraction=saved.transcriptFraction;
+  if(Number.isFinite(saved.transcriptWidthFraction)&&saved.transcriptWidthFraction>=.25&&saved.transcriptWidthFraction<=.5)transcriptWidthFraction=saved.transcriptWidthFraction;
  }catch{} // Missing, malformed or unavailable storage leaves usable defaults.
 }
 function persistLayoutPreferences(){
- try{localStorage.setItem(LAYOUT_KEY,JSON.stringify({schema:1,slideFraction:splitFraction,transcriptFraction,transcriptOpen,...(typeof navCollapsed==='boolean'?{navCollapsed}:{})}));}
+ try{localStorage.setItem(LAYOUT_KEY,JSON.stringify({schema:1,slideFraction:splitFraction,transcriptFraction,transcriptOpen,...(typeof navCollapsed==='boolean'?{navCollapsed}:{}),...(typeof transcriptWidthFraction==='number'?{transcriptWidthFraction}:{})}));}
  catch{
   const status=$('#layout-storage-status');
   if(status){status.hidden=false;status.textContent='版面設定無法儲存；目前調整僅在本頁有效。';}
@@ -318,13 +361,14 @@ function setSplit(fraction,remember=false){
  const root=$('#reading');if(!root)return;
  // Re-applying the ratio already in place must not read the height: that read forces a full layout mid-render.
  const applied=root.style.getPropertyValue?.('--media-share')===String(splitFraction);
- if(!applied){if(!root.clientHeight)return;root.style.setProperty('--media-share',splitFraction);}
+ if(!applied){if(!root.clientHeight)return;root.style.setProperty('--media-share',splitFraction);$('.layout')?.style?.setProperty?.('--media-share',splitFraction);}
  const bar=$('#media-divider');
  if(bar){bar.setAttribute('aria-valuenow',Math.round(splitFraction*100));bar.setAttribute('aria-orientation',window.innerWidth<=800?'horizontal':'vertical');}
 }
 function updateMediaVisibility(){
  const playing=!$('#video-view').hidden;
- const visible=playing||(!slidesHidden&&Boolean(DATA.segments[state.segment].image||DATA.segments[1]?.image));
+ // 影片＋閱讀稿 has no notes to hold the way back, so there the slide always shows.
+ const visible=playing||((!slidesHidden||videoOnly())&&Boolean(DATA.segments[state.segment].image||DATA.segments[1]?.image));
  $('#media-area').hidden=!visible;$('#media-divider').hidden=!visible;
  $('#reading').classList.toggle('media-collapsed',!visible);
  const button=$('#toggle-slide');button.setAttribute('aria-label',slidesHidden?'顯示投影片':'隱藏投影片');
@@ -776,9 +820,10 @@ function hideVideo(){
 document.addEventListener('pointerdown',e=>{
  const transcriptBar=e.target.closest('#transcript-divider');
  if(transcriptBar&&e.button===0){
-  e.preventDefault();const start=e.clientY,height=$('#sources').getBoundingClientRect().height,available=document.querySelector('.layout').clientHeight-14;
+  e.preventDefault();const across=activeLayout()==='b',layout=document.querySelector('.layout'),size=$('#sources').getBoundingClientRect();
+  const start=across?e.clientX:e.clientY,initial=across?size.width:size.height,available=across?layout.clientWidth:layout.clientHeight-14;
   transcriptBar.setPointerCapture(e.pointerId);
-  const move=ev=>setTranscriptHeight((height+start-ev.clientY)/available,true);
+  const move=ev=>across?setTranscriptWidth((initial+start-ev.clientX)/available,true):setTranscriptHeight((initial+start-ev.clientY)/available,true);
   const end=()=>{for(const event of ['pointerup','pointercancel','lostpointercapture'])transcriptBar.removeEventListener(event,end);transcriptBar.removeEventListener('pointermove',move);};
   transcriptBar.addEventListener('pointermove',move);for(const event of ['pointerup','pointercancel','lostpointercapture'])transcriptBar.addEventListener(event,end);return;
  }
@@ -794,7 +839,12 @@ document.addEventListener('pointerdown',e=>{
 
 });
 document.addEventListener('keydown',e=>{
- if(e.target.id==='transcript-divider'&&['ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();setTranscriptHeight(e.key==='Home'?(window.innerWidth<=800?.44:.34):e.key==='End'?.7:(transcriptFraction??.34)+(e.key==='ArrowUp'?.03:-.03),true);return}
+ if(e.target.id==='transcript-divider'&&activeLayout()==='b'){
+  // The 閱讀稿 column is on the right, so ← widens it.
+  if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();setTranscriptWidth(e.key==='Home'?.36:e.key==='End'?.5:(transcriptWidthFraction??.36)+(e.key==='ArrowLeft'?.03:-.03),true);}
+  return;
+ }
+ if(e.target.id==='transcript-divider'&&['ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();setTranscriptHeight(e.key==='Home'?defaultTranscriptFraction():e.key==='End'?.7:(transcriptFraction??defaultTranscriptFraction())+(e.key==='ArrowUp'?.03:-.03),true);return}
  if(e.target.id==='media-divider'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key)){e.preventDefault();setSplit(e.key==='Home'?.45:splitFraction+(['ArrowDown','ArrowRight'].includes(e.key)?.03:-.03),true);return}
 });
 $('#main').addEventListener('scroll',()=>{if(!state.frame)state.frame=requestAnimationFrame(trackReading)},{passive:true});
@@ -823,6 +873,41 @@ function setNav(open,focus=true){
 function setDrawerBackdrop(open){
  for(const el of document.querySelectorAll?.('.layout>:not(#chapter-dock),.skip-link')||[])el.inert=open;
 }
+// Wide screens can move the 閱讀稿 (⋯ → 版面): a 上下 under the reading area (the default), b 三欄 a full-height
+// column on the right, c 左右 under the video, d 影片＋閱讀稿 under the video with no notes. Each needs room; narrower
+// windows fall back to 上下 (reader.css uses the same widths).
+const LAYOUT_MIN_WIDTH={b:1800,c:1200,d:1200};
+function activeLayout(){
+ const choice=document.querySelector('.layout')?.dataset?.layout;
+ return LAYOUT_MIN_WIDTH[choice]&&window.innerWidth>=LAYOUT_MIN_WIDTH[choice]?choice:'a';
+}
+function videoOnly(){return activeLayout()==='d'&&!$('#sources').hidden;}
+// Very wide 上下 screens give the 閱讀稿 half the height; 影片＋閱讀稿 leaves the video a little more. A height the
+// reader dragged to still wins (上下 and 影片＋閱讀稿 share it).
+function defaultTranscriptFraction(){
+ if(window.innerWidth<=800)return .44;
+ const layout=activeLayout();
+ if(layout==='d')return .42;
+ return layout==='a'&&window.innerWidth>=1800&&window.innerHeight>=1000?.5:.34;
+}
+function sizeTranscript(){
+ const layout=activeLayout();
+ if(layout==='b')setTranscriptWidth(transcriptWidthFraction??.36);
+ else if(layout==='a'||layout==='d')setTranscriptHeight(transcriptFraction??defaultTranscriptFraction());
+ // 左右 needs no size: the 閱讀稿 takes what the video leaves, and the video follows the column width.
+ const bar=$('#transcript-divider'),name=DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿',across=layout==='b';
+ bar.setAttribute('aria-orientation',across?'vertical':'horizontal');bar.setAttribute('aria-label',`調整${name}${across?'寬度':'高度'}`);
+ bar.title=`${across?'左右':'上下'}拖曳調整${name}${across?'寬度':'高度'}；方向鍵微調，Home 恢復`;
+}
+function setTranscriptWidth(fraction,remember=false){
+ const layout=document.querySelector('.layout'),available=layout.clientWidth;
+ if(!available)return;
+ transcriptWidthFraction=Math.max(.25,Math.min(.5,fraction));
+ const width=Math.round(Math.max(Math.min(360,available*.25),Math.min(available*.5,available*transcriptWidthFraction)));
+ if(remember)persistLayoutPreferences();
+ layout.style.setProperty('--transcript-width',width+'px');
+ const bar=$('#transcript-divider');bar.setAttribute('aria-valuemin',25);bar.setAttribute('aria-valuemax',50);bar.setAttribute('aria-valuenow',Math.round(width/available*100));bar.setAttribute('aria-valuetext',width+' 像素');
+}
 function setTranscriptHeight(fraction,remember=false){
  const layout=document.querySelector('.layout'),available=Math.max(0,layout.clientHeight-14);
  if(!available)return;
@@ -836,7 +921,8 @@ function setTranscriptHeight(fraction,remember=false){
 function setTranscript(open,remember=true,focus=true){
  transcriptOpen=open;if(remember)persistLayoutPreferences();
  $('#sources').hidden=!open;$('#transcript-divider').hidden=!open;document.querySelector('.layout').classList.toggle('transcript-open',open);
- if(open)setTranscriptHeight(transcriptFraction??(window.innerWidth<=800?.44:.34));
+ if(open)sizeTranscript();
+ if($('#video-view'))updateMediaVisibility();
  const name=DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿',button=$('#toggle-transcript');
  const buttonLabel=button.querySelector?.('.button-label');if(buttonLabel)buttonLabel.textContent=name;else button.textContent=name;
  button.setAttribute('aria-expanded',String(open));button.title=(open?'收起':'展開')+name;
@@ -1104,7 +1190,9 @@ function refreshReadingLayout(){
  if(!$('#main').clientWidth||!$('#main').clientHeight)return;
  setSplit(splitFraction);trackReading();
 }
-window.addEventListener('resize',()=>{if(!$('#sources').hidden)setTranscriptHeight(transcriptFraction??.34);refreshReadingLayout();});
+// Crossing a layout's minimum width can switch 影片＋閱讀稿 on or off, and with it whether a hidden slide shows.
+let lastVideoOnly=null;
+window.addEventListener('resize',()=>{if(!$('#sources').hidden)sizeTranscript();renderLayoutChoice();refreshReadingLayout();const only=videoOnly();if(only!==lastVideoOnly&&$('#video-view')){lastVideoOnly=only;updateMediaVisibility();}});
 // A mobile tab becoming visible does not fire window.resize.
 document.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse'},true);
 document.addEventListener('pointerover',e=>{
@@ -1265,11 +1353,11 @@ let helpOpener=null;
 function helpHTML(){
  const name=DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿',reading=!!DATA.reading_paragraphs?.length;
  return `<div class="help-head"><h2 id="help-title">閱讀說明</h2><button type="button" class="icon-button" data-close-help aria-label="關閉閱讀說明">${svgIcon('close')}</button></div><div class="help-body">
-<h3>怎麼讀</h3><ul><li>講義每章分成（一）（二）等小段。點一段，下方${name}會標出老師講這段時說的話。</li><li>按小段旁的 ▶ 時間，從那裡播放影片；播放時講義和${name}會跟著往下走。</li><li>自己捲動${name}會暫停跟隨，按「回到播放位置」就會接回來。</li><li>${name}上方的搜尋框只找這一章：Enter 跳到下一個，Shift+Enter 回上一個。</li></ul>
+<h3>怎麼讀</h3><ul><li>講義每章分成（一）（二）等小段。點一段，下方${name}會標出老師講這段時說的話。</li><li>按小段旁的 ▶ 時間，從那裡播放影片；播放時講義和${name}會跟著往下走。</li><li>自己捲動${name}會暫停跟隨，按「回到播放位置」就會接回來。</li><li>${name}上方的搜尋框只找這一章：Enter 跳到下一個，Shift+Enter 回上一個。</li><li>螢幕夠寬時，右上角 ⋯ 的「版面」可以把${name}放在下方、最右邊整欄、影片下面，或只留影片和${name}（不顯示講義）。</li></ul>
 <h3>名詞</h3><dl><dt>${name}</dt><dd>${reading?'老師上課說的話整理成好讀的版本：補上標點、刪掉口頭重複，每句仍保留原本的時間。':'老師上課說的話，依時間分段。'}</dd>${reading?`<dt>原話</dt><dd>逐字聽寫的原句。滑鼠移到${name}的句子上就會顯示，可在${name}的 ⋯ 裡關掉。</dd>`:''}<dt>投影片畫面</dt><dd>老師當下投影的畫面。同一張投影片再出現，或上面多了筆記，都會各留一份。</dd></dl>
 <h3>顏色</h3><ul class="help-keys"><li><span class="key-linked">淺藍底</span>：目前這段講義對應的${name}。</li><li><span class="key-speaking">藍字加底線</span>：正在播放的那一句。</li></ul>
 <h3>左側章節列</h3><ul class="help-keys"><li><i class="bubble is-read"></i>讀過：在這章停留超過 20 秒</li><li><i class="bubble is-now"></i>正在看；右上角的橘點表示這章還沒算讀過</li><li><i class="bubble"></i>還沒看</li></ul><p>左上角的按鈕可以把章節列收成只剩編號；收合時按放大鏡會展開並搜尋。</p>
-<h3>快捷鍵</h3><dl class="help-shortcuts"><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>上一章／下一章</dd><dt><kbd>/</kbd></dt><dd>搜尋章節</dd><dt><kbd>T</kbd></dt><dd>打開或收起${name}</dd><dt><kbd>?</kbd></dt><dd>打開這份說明</dd><dt><kbd>Esc</kbd></dt><dd>一次關一層：提示、說明、選單、章節列，最後才收起${name}</dd></dl></div>`;
+<h3>快捷鍵</h3><dl class="help-shortcuts"><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>上一章／下一章</dd><dt><kbd>/</kbd></dt><dd>搜尋章節</dd><dt><kbd>T</kbd></dt><dd>打開或收起${name}</dd><dt><kbd>L</kbd></dt><dd>切換版面（螢幕夠寬時）</dd><dt><kbd>?</kbd></dt><dd>打開這份說明</dd><dt><kbd>Esc</kbd></dt><dd>一次關一層：提示、說明、選單、章節列，最後才收起${name}</dd></dl></div>`;
 }
 function setHelp(open,opener=null){
  let panel=$('#help-panel');
@@ -1305,13 +1393,15 @@ document.addEventListener('keydown',e=>{
  if(document.body.classList.contains('explain-open'))return;
  if(!navDocked()&&!$('#chapter-nav').hidden){setNav(false,false);$('#toggle-nav').focus();done();}
 },true);
-// Single keys outside text fields: [ ] chapters, / search, T transcript, ? help.
+// Single keys outside text fields: [ ] chapters, / search, T transcript, L layout, ? help.
 document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
  if(e.target.closest?.('input,textarea,select,[contenteditable]')||document.body.classList.contains('explain-open')||$('#slide-dialog')?.open)return;
  if(e.key==='['||e.key===']'){const target=adjacentSegment(state.segment,e.key===']'?1:-1);if(target>=0){e.preventDefault();navigateTo(target);}return;}
  if(e.key==='/'){e.preventDefault();if(!navDocked()||document.body.classList.contains('nav-collapsed'))setNav(true,false);$('#search').focus();return;}
  if(e.key==='t'||e.key==='T'){e.preventDefault();setTranscript($('#sources').hidden,true,false);return;}
+ // L steps through the layouts this window is wide enough for.
+ if(e.key==='l'||e.key==='L'){const ids=['a','b','c','d'].filter(id=>!LAYOUT_MIN_WIDTH[id]||window.innerWidth>=LAYOUT_MIN_WIDTH[id]);if(ids.length>1){e.preventDefault();setLayoutChoice(ids[(ids.indexOf(activeLayout())+1)%ids.length]);}return;}
  if(e.key==='?'){e.preventDefault();setHelp($('#help-panel')?.hidden!==false);}
 });
 addEventListener('popstate',followHash);addEventListener('hashchange',followHash);
@@ -1320,6 +1410,7 @@ addEventListener('resize',syncNavMode);
 restoreLayoutPreferences();
 mountSheetChrome();
 mountThemeButton();
+mountLayoutChoice();
 mountTranscriptBar();
 syncNavMode();
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.add('nav-ready')));

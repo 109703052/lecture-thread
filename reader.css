@@ -440,6 +440,96 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border:1px solid var(--
 }
 /* compact-chrome:end */
 
+/* ⋯ → 版面: four small pictures of where the 閱讀稿 goes, two by two; the chosen one takes the accent. Wide screens only. */
+.layout-choice{padding:6px 10px 8px}
+.layout-choice-label{display:block;margin:2px 0 8px;font-size:13.5px;color:var(--ink)}
+.layout-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.layout-options button{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:0;padding:8px 4px 7px;border:1px solid var(--line-strong);border-radius:var(--radius);background:transparent;font-size:12.5px;color:var(--muted);transition:border-color .15s ease-out,background-color .15s ease-out,color .15s ease-out}
+.layout-options button:hover{background:var(--wash);color:var(--ink)}
+.layout-options button[aria-checked=true]{border-color:var(--accent);background:var(--accent-tint);color:var(--accent-ink);font-weight:600}
+.layout-options svg{width:40px;height:26px;fill:currentColor}
+.layout-options rect{opacity:.22}
+.layout-options rect.is-transcript{opacity:.8}
+.layout-choice-note{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+@media(max-width:1100px){.layout-choice{display:none}}
+
+/* Wide-screen layouts (user request 2026-12-13, 32-inch screens). reader.js activeLayout() uses the same widths;
+   narrower windows keep 上下. All four change only while the 閱讀稿 is open.
+   a 上下 (and d's 閱讀稿 row): from 1800px the 閱讀稿 and the notes grow (type and measure) instead of leaving wide empty margins. */
+@media(min-width:1800px){
+ .layout:is([data-layout=a],[data-layout=d]) #transcript{max-width:none;width:min(100%,1560px);font-size:21px}
+ .layout:is([data-layout=a],[data-layout=d]) .group-text{font-size:inherit;line-height:2}
+ .layout:is([data-layout=a],[data-layout=d]) .transcript-group{grid-template-columns:190px minmax(0,1fr);column-gap:32px}
+ .layout[data-layout=a] .note-md{font-size:18px}
+ .layout[data-layout=a] :is(.lesson,.sheet-head,.chapter-end){max-width:calc(80ch + 46px)}
+}
+/* b 三欄: the 閱讀稿 is a full-height column on the right; its divider turns vertical and sets --transcript-width. Below 1800px
+   the notes between the slide and the 閱讀稿 get too narrow to read.
+   b and c drop the rail's column transition, which would otherwise trail every drag of their dividers. */
+@media(min-width:1800px){
+ .layout[data-layout=b].transcript-open{grid-template-columns:var(--side-w) minmax(0,1fr) 12px var(--transcript-width,36%);grid-template-rows:minmax(0,1fr);transition:none}
+ .layout[data-layout=b]>#transcript-divider{grid-column:3;grid-row:1;cursor:col-resize}
+ .layout[data-layout=b]>#transcript-divider::before{left:50%;right:auto;top:0;bottom:0;border-top:0;border-left:1px solid var(--line)}
+ .layout[data-layout=b]>#transcript-divider span{width:4px;height:44px}
+ .layout[data-layout=b]>#sources{grid-column:4;grid-row:1;container:sources/inline-size}
+ .layout[data-layout=b].transcript-open #media-area.playing #media-frame{flex:none;aspect-ratio:16/9}
+ .layout[data-layout=b] .transcript-hint{display:none}
+ .layout[data-layout=b] #sources .transcript-header{padding-left:24px}
+ .layout[data-layout=b] #transcript{max-width:none;padding-inline:24px 32px}
+ .layout[data-layout=b] .transcript-group{grid-template-columns:104px minmax(0,1fr);column-gap:20px}
+}
+/* c 左右: the video keeps its 16:9 at the top of the left column and the 閱讀稿 fills the rest of it; the notes run
+   full height on the right. #main and #reading share the page grid (subgrid), so the video is never moved in the DOM
+   and keeps playing when the layout changes; #sources sits in the cell #reading leaves empty. */
+@media(min-width:1200px){
+ .layout[data-layout=c].transcript-open{grid-template-columns:var(--side-w) minmax(0,calc((100% - var(--side-w) - 14px)*var(--media-share,.45))) 14px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);transition:none}
+ .layout[data-layout=c].transcript-open>#main{grid-column:2/-1;grid-row:1/-1;display:grid;grid-template-columns:subgrid;grid-template-rows:subgrid}
+ .layout[data-layout=c].transcript-open #reading{grid-column:1/-1;grid-row:1/-1;height:auto;grid-template-columns:subgrid;grid-template-rows:subgrid}
+ .layout[data-layout=c].transcript-open #media-area{padding-bottom:14px}
+ .layout[data-layout=c].transcript-open #media-frame{flex:none;aspect-ratio:16/9;max-height:56vh}
+ .layout[data-layout=c].transcript-open :is(#media-divider,#notes-scroll){grid-row:2/-1}
+ .layout[data-layout=c].transcript-open #reading.media-collapsed #notes-scroll{grid-column:3;padding-inline:40px 76px}
+ .layout[data-layout=c].transcript-open>#transcript-divider{display:none}
+ .layout[data-layout=c].transcript-open>#sources{grid-column:2;grid-row:3;border-top:1px solid var(--line);container:sources/inline-size}
+ .layout[data-layout=c] .transcript-hint{display:none}
+ .layout[data-layout=c] #transcript{padding-inline:24px 28px}
+}
+/* d 影片＋閱讀稿: no notes. The video (or the slide) is the largest 16:9 box that fits above its bar, centred; the 閱讀稿
+   runs below at full width and keeps 上下's drag rule. #media-area is a size container so the frame can measure it.
+   Here the slide cannot be hidden (its way back lives in the notes); with no picture at all the 閱讀稿 takes the page. */
+@media(min-width:1200px){
+ .layout[data-layout=d].transcript-open #reading{grid-template-columns:minmax(0,1fr)}
+ .layout[data-layout=d].transcript-open :is(#notes-scroll,#media-divider,#toggle-slide,#restore-ratio){display:none}
+ .layout[data-layout=d].transcript-open #media-area{--stage-w:min(100cqw,calc((100cqh - var(--stage-bar,62px))*16/9));align-items:center;padding:4px 24px 16px;container-type:size}
+ .layout[data-layout=d].transcript-open #media-frame{flex:none;width:var(--stage-w);height:auto;aspect-ratio:16/9}
+ .layout[data-layout=d].transcript-open :is(.slide-bar,.video-tools){align-self:center;width:var(--stage-w)}
+ .layout[data-layout=d].transcript-open:has(#reading.media-collapsed){grid-template-rows:0 0 minmax(0,1fr)}
+ .layout[data-layout=d].transcript-open:has(#reading.media-collapsed)>#transcript-divider{visibility:hidden}
+}
+
+/* Wide notes columns (方案一, picked 2026-12-13): instead of leaving the right side empty, everything in the notes grows
+   and the cards fill the column, up to about 50 characters a line. zoom keeps every part in proportion; the scroll pane
+   itself is not zoomed, so the reader's position maths (rect differences plus scrollTop) still hold. */
+@container notes (min-width:1000px){
+ #notes-scroll>:not(.continuous-player){zoom:1.3}
+ #notes-scroll :is(.lesson,.sheet-head,.chapter-end){max-width:860px}
+ #notes-scroll .note-md{font-size:16.5px}
+}
+@container notes (min-width:1400px){#notes-scroll>:not(.continuous-player){zoom:1.55}}
+
+/* 三欄 and 左右 can leave the 閱讀稿 column narrow (#sources is their size container): drop the sentence count and
+   shorten the search box, then let the bar wrap and put each time above its paragraph, as phones do. A wide column
+   (900px and up) gets larger type instead. */
+@container sources (min-width:900px){#sources #transcript{font-size:19.5px}#sources .group-text{font-size:inherit}}
+@container sources (max-width:760px){#sources #status{display:none}#sources .transcript-find{width:150px}}
+@container sources (max-width:600px){
+ #sources .transcript-header{flex-wrap:wrap;row-gap:4px;padding-block:8px}
+ #sources .transcript-side{margin-left:auto}
+ #sources .transcript-group{grid-template-columns:minmax(0,1fr)}
+ #sources .transcript-group>*,#sources .transcript-group>.group-tools{grid-column:1}
+ #sources .transcript-group>.group-tools{grid-row:auto;justify-content:flex-start;padding-top:4px}
+}
+
 /* Narrower screens: drop the hint and the time chip, then the course field; the chapter arrows join a bottom bar. */
 /* The header time chip needs the rail collapsed under 1360px; when it is hidden, the chapter opener shows the range instead. */
 .sheet-range{display:none}

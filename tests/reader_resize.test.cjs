@@ -72,8 +72,8 @@ function preferences(storage) {
  };
  const layout={clientHeight:800,style:{setProperty(){}}};
  const c=vm.createContext({DATA:{youtube_id:'course-a'},localStorage:storage,$:key=>elements[key],window:{innerWidth:1440},document:{querySelector(){return layout}}});
- vm.runInContext('let splitFraction=.45,transcriptFraction=null,transcriptOpen=false;'+source.slice(source.indexOf('const LAYOUT_KEY='),source.indexOf('let manualEdits='))+source.slice(source.indexOf('function setSplit('),source.indexOf('function updateMediaVisibility('))+source.slice(source.indexOf('function setTranscriptHeight('),source.indexOf('function syncReadingSlide(')),c);
- return {c,layout,elements,values:()=>JSON.parse(vm.runInContext('JSON.stringify([splitFraction,transcriptFraction])',c))};
+ vm.runInContext('let splitFraction=.45,transcriptFraction=null,transcriptWidthFraction=null,transcriptOpen=false;'+source.slice(source.indexOf('const LAYOUT_KEY='),source.indexOf('let manualEdits='))+source.slice(source.indexOf('function setSplit('),source.indexOf('function updateMediaVisibility('))+source.slice(source.indexOf('function setTranscriptHeight('),source.indexOf('function syncReadingSlide(')),c);
+ return {c,layout,elements,values:()=>JSON.parse(vm.runInContext('JSON.stringify([splitFraction,transcriptFraction])',c)),widthFraction:()=>vm.runInContext('transcriptWidthFraction',c)};
 }
 test('explicit layout changes survive a fresh page; resize does not overwrite preferred height',()=>{
  const data=new Map();const storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
@@ -96,4 +96,55 @@ test('transcript open state survives a fresh page and old preferences remain com
  const reopened=preferences(storage);reopened.c.restoreLayoutPreferences();assert.equal(vm.runInContext('transcriptOpen',reopened.c),true);
  vm.runInContext('transcriptOpen=false;persistLayoutPreferences()',reopened.c);
  const closed=preferences(storage);closed.c.restoreLayoutPreferences();assert.equal(vm.runInContext('transcriptOpen',closed.c),false);
+});
+
+test('the page stores its own default height, so a later wide screen can still choose one; the 三欄 width survives',()=>{
+ for(const [stored,expected] of [[.34,null],[.44,null],[.37,.37]]){
+  const page=preferences({getItem:()=>JSON.stringify({schema:1,transcriptFraction:stored})});page.c.restoreLayoutPreferences();assert.equal(page.values()[1],expected);
+ }
+ const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
+ const first=preferences(storage);vm.runInContext('transcriptWidthFraction=.42;persistLayoutPreferences()',first.c);
+ const reopened=preferences(storage);reopened.c.restoreLayoutPreferences();assert.equal(reopened.widthFraction(),.42);
+ const junk=preferences({getItem:()=>'{"schema":1,"transcriptWidthFraction":0.9}'});junk.c.restoreLayoutPreferences();assert.equal(junk.widthFraction(),null);
+});
+test('the layout choice is shared by every course and falls back to 上下',()=>{
+ for(const [stored,expected] of [['b','b'],['c','c'],['d','d'],['x','a'],[null,'a']]){
+  const page=preferences({getItem:k=>k==='lecturethread:wide-layout'?stored:null});assert.equal(page.c.savedLayoutChoice(),expected);
+ }
+ assert.equal(preferences({getItem(){throw Error('blocked')}}).c.savedLayoutChoice(),'a');
+});
+
+function layouts(width,choice,height=900,transcriptOpen=true){
+ const attrs={},bar={title:'',setAttribute(k,v){attrs[k]=v}},sources={hidden:!transcriptOpen};
+ const layout={clientHeight:height-60,clientWidth:width,dataset:choice?{layout:choice}:{},style:{setProperty(k,v){this[k]=v}}};
+ const c=vm.createContext({DATA:{reading_paragraphs:[{}]},$:key=>key==='#transcript-divider'?bar:key==='#sources'?sources:null,document:{querySelector(){return layout}},window:{innerWidth:width,innerHeight:height},persistLayoutPreferences(){}});
+ vm.runInContext('let transcriptFraction=null,transcriptWidthFraction=null;'+source.slice(source.indexOf('// Wide screens can move the 閱讀稿'),source.indexOf('function setTranscript(')),c);
+ return {c,layout,attrs,bar};
+}
+test('wide layouts apply only where they fit, and the divider follows the 閱讀稿 edge',()=>{
+ const three=layouts(2560,'b');assert.equal(three.c.activeLayout(),'b');three.c.sizeTranscript();
+ assert.equal(three.layout.style['--transcript-width'],'922px');assert.equal(three.layout.style['--transcript-height'],undefined);
+ assert.equal(three.attrs['aria-orientation'],'vertical');assert.equal(three.attrs['aria-label'],'調整閱讀稿寬度');assert.match(three.bar.title,/^左右拖曳/);
+ const narrow=layouts(1700,'b');assert.equal(narrow.c.activeLayout(),'a');narrow.c.sizeTranscript();
+ assert.ok(narrow.layout.style['--transcript-height']);assert.equal(narrow.attrs['aria-orientation'],'horizontal');assert.equal(narrow.attrs['aria-label'],'調整閱讀稿高度');
+ const side=layouts(1280,'c');assert.equal(side.c.activeLayout(),'c');side.c.sizeTranscript();
+ assert.equal(side.layout.style['--transcript-width'],undefined);assert.equal(side.layout.style['--transcript-height'],undefined);
+ assert.equal(layouts(1100,'c').c.activeLayout(),'a');assert.equal(layouts(2560).c.activeLayout(),'a');
+});
+test('very wide 上下 screens give the 閱讀稿 half the height until the reader picks one',()=>{
+ const wide=layouts(2560,'a',1440);wide.c.sizeTranscript();assert.equal(wide.layout.style['--transcript-height'],'683px');
+ const picked=layouts(2560,'a',1440);vm.runInContext('transcriptFraction=.3',picked.c);picked.c.sizeTranscript();assert.equal(parseFloat(picked.layout.style['--transcript-height']),1366*.3);
+ const laptop=layouts(1440,'a',900);laptop.c.sizeTranscript();assert.equal(parseFloat(laptop.layout.style['--transcript-height']),826*.34);
+});
+test('影片＋閱讀稿 sizes the 閱讀稿 like 上下 and drops the notes only while the 閱讀稿 is open',()=>{
+ const page=layouts(2560,'d',1440);assert.equal(page.c.activeLayout(),'d');page.c.sizeTranscript();
+ assert.ok(Math.abs(parseFloat(page.layout.style['--transcript-height'])-1366*.42)<.01);assert.equal(page.attrs['aria-orientation'],'horizontal');
+ assert.equal(page.c.videoOnly(),true);assert.equal(layouts(2560,'d',1440,false).c.videoOnly(),false);
+ const shared=layouts(2560,'d',1440);vm.runInContext('transcriptFraction=.3',shared.c);shared.c.sizeTranscript();assert.equal(parseFloat(shared.layout.style['--transcript-height']),1366*.3);
+ const small=layouts(1100,'d');assert.equal(small.c.activeLayout(),'a');assert.equal(small.c.videoOnly(),false);
+});
+test('the 三欄 column stays between a quarter and half of the page',()=>{
+ const page=layouts(2560,'b');
+ page.c.setTranscriptWidth(.9);assert.equal(page.layout.style['--transcript-width'],'1280px');assert.equal(page.attrs['aria-valuenow'],50);
+ page.c.setTranscriptWidth(.05);assert.equal(page.layout.style['--transcript-width'],'640px');assert.equal(vm.runInContext('transcriptWidthFraction',page.c),.25);
 });
