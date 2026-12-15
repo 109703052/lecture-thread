@@ -106,9 +106,11 @@ test('the page stores its own default height, so a later wide screen can still c
  const first=preferences(storage);vm.runInContext('transcriptWidthFraction=.42;persistLayoutPreferences()',first.c);
  const reopened=preferences(storage);reopened.c.restoreLayoutPreferences();assert.equal(reopened.widthFraction(),.42);
  const junk=preferences({getItem:()=>'{"schema":1,"transcriptWidthFraction":0.9}'});junk.c.restoreLayoutPreferences();assert.equal(junk.widthFraction(),null);
+ // .36 is 三欄's default that older pages stored by themselves; it must not hide 影片在左's own default.
+ const stale=preferences({getItem:()=>'{"schema":1,"transcriptWidthFraction":0.36}'});stale.c.restoreLayoutPreferences();assert.equal(stale.widthFraction(),null);
 });
 test('the layout choice is shared by every course and falls back to 上下',()=>{
- for(const [stored,expected] of [['b','b'],['c','c'],['d','d'],['x','a'],[null,'a']]){
+ for(const [stored,expected] of [['b','b'],['c','c'],['d','d'],['e','e'],['x','a'],[null,'a']]){
   const page=preferences({getItem:k=>k==='lecturethread:wide-layout'?stored:null});assert.equal(page.c.savedLayoutChoice(),expected);
  }
  assert.equal(preferences({getItem(){throw Error('blocked')}}).c.savedLayoutChoice(),'a');
@@ -143,8 +145,20 @@ test('影片＋閱讀稿 sizes the 閱讀稿 like 上下 and drops the notes onl
  const shared=layouts(2560,'d',1440);vm.runInContext('transcriptFraction=.3',shared.c);shared.c.sizeTranscript();assert.equal(parseFloat(shared.layout.style['--transcript-height']),1366*.3);
  const small=layouts(1100,'d');assert.equal(small.c.activeLayout(),'a');assert.equal(small.c.videoOnly(),false);
 });
+test('影片在左 puts the 閱讀稿 in a 40% column, drops the notes, and shares a width the reader drags with 三欄',()=>{
+ const page=layouts(2560,'e',1440);assert.equal(page.c.activeLayout(),'e');page.c.sizeTranscript();
+ assert.equal(page.layout.style['--transcript-width'],'1024px');assert.equal(page.layout.style['--transcript-height'],undefined);
+ assert.equal(page.attrs['aria-orientation'],'vertical');assert.equal(page.attrs['aria-label'],'調整閱讀稿寬度');
+ assert.equal(page.c.videoOnly(),true);assert.equal(layouts(2560,'e',1440,false).c.videoOnly(),false);
+ // Each layout keeps its own default until the reader drags; then both use that width.
+ const three=layouts(2560,'b',1440);three.c.sizeTranscript();assert.equal(three.layout.style['--transcript-width'],'922px');
+ page.c.setTranscriptWidth(.3,true);page.c.sizeTranscript();assert.equal(page.layout.style['--transcript-width'],'768px');
+ vm.runInContext('transcriptWidthFraction=.3',three.c);three.c.sizeTranscript();assert.equal(three.layout.style['--transcript-width'],'768px');
+ const small=layouts(1500,'e');assert.equal(small.c.activeLayout(),'a');assert.equal(small.c.videoOnly(),false);
+});
 test('the 三欄 column stays between a quarter and half of the page',()=>{
  const page=layouts(2560,'b');
  page.c.setTranscriptWidth(.9);assert.equal(page.layout.style['--transcript-width'],'1280px');assert.equal(page.attrs['aria-valuenow'],50);
- page.c.setTranscriptWidth(.05);assert.equal(page.layout.style['--transcript-width'],'640px');assert.equal(vm.runInContext('transcriptWidthFraction',page.c),.25);
+ page.c.setTranscriptWidth(.05);assert.equal(page.layout.style['--transcript-width'],'640px');assert.equal(vm.runInContext('transcriptWidthFraction',page.c),null);
+ page.c.setTranscriptWidth(.05,true);assert.equal(vm.runInContext('transcriptWidthFraction',page.c),.25);
 });

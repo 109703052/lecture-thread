@@ -52,7 +52,8 @@ const LAYOUT_CHOICES=[
  ['a','上下','閱讀稿在下方；很寬的螢幕會放大字','<rect x="2" y="2" width="15" height="12" rx="1.5"/><rect x="19" y="2" width="19" height="12" rx="1.5"/><rect class="is-transcript" x="2" y="16" width="36" height="8" rx="1.5"/>'],
  ['b','三欄','閱讀稿在最右邊，從上到下整欄','<rect x="2" y="2" width="11" height="22" rx="1.5"/><rect x="15" y="2" width="11" height="22" rx="1.5"/><rect class="is-transcript" x="28" y="2" width="10" height="22" rx="1.5"/>'],
  ['c','左右','影片下面接閱讀稿，講義在右邊整欄','<rect x="2" y="2" width="17" height="9" rx="1.5"/><rect class="is-transcript" x="2" y="13" width="17" height="11" rx="1.5"/><rect x="21" y="2" width="17" height="22" rx="1.5"/>'],
- ['d','影片＋閱讀稿','只留影片和閱讀稿：影片在上，閱讀稿在下，不顯示講義','<rect x="9" y="2" width="22" height="12" rx="1.5"/><rect class="is-transcript" x="2" y="16" width="36" height="8" rx="1.5"/>'],
+ ['d','影片在上','只留影片和閱讀稿：影片在上，閱讀稿在下，不顯示講義','<rect x="9" y="2" width="22" height="12" rx="1.5"/><rect class="is-transcript" x="2" y="16" width="36" height="8" rx="1.5"/>'],
+ ['e','影片在左','只留影片和閱讀稿：影片在左、下面列出本章段落，閱讀稿在右邊整欄，不顯示講義','<rect x="2" y="2" width="22" height="12.4" rx="1.5"/><rect x="2" y="16.5" width="22" height="2.5" rx="1"/><rect x="2" y="21" width="15" height="2.5" rx="1"/><rect class="is-transcript" x="26" y="2" width="12" height="22" rx="1.5"/>'],
 ];
 function savedLayoutChoice(){try{const v=localStorage.getItem(LAYOUT_CHOICE_KEY);return LAYOUT_CHOICES.some(([id])=>id===v)?v:'a';}catch{return 'a';}}
 function renderLayoutChoice(){
@@ -97,7 +98,8 @@ function restoreLayoutPreferences(){
   if(Number.isFinite(saved.slideFraction)&&saved.slideFraction>=.2&&saved.slideFraction<=.7)splitFraction=saved.slideFraction;
   // .34 and .44 are the defaults the page stores by itself, so a wide screen can still pick its own default.
   if(Number.isFinite(saved.transcriptFraction)&&saved.transcriptFraction>=.18&&saved.transcriptFraction<=.7&&![.34,.44].includes(saved.transcriptFraction))transcriptFraction=saved.transcriptFraction;
-  if(Number.isFinite(saved.transcriptWidthFraction)&&saved.transcriptWidthFraction>=.25&&saved.transcriptWidthFraction<=.5)transcriptWidthFraction=saved.transcriptWidthFraction;
+  // .36 is 三欄's default, which older pages stored by themselves; 影片在左 keeps its own until the reader drags.
+  if(Number.isFinite(saved.transcriptWidthFraction)&&saved.transcriptWidthFraction>=.25&&saved.transcriptWidthFraction<=.5&&saved.transcriptWidthFraction!==.36)transcriptWidthFraction=saved.transcriptWidthFraction;
  }catch{} // Missing, malformed or unavailable storage leaves usable defaults.
 }
 function persistLayoutPreferences(){
@@ -306,6 +308,20 @@ function seekSection(index){
  playbackRange.seekTo(section.time,true);setParagraph(index);
  return true;
 }
+// 影片在左 lists the chapter's sections under the video (time and heading); a click plays the video from there.
+function sectionListHTML(s){
+ if(DATA.media_kind==='audio'||!s?.sections?.length)return '';
+ return `<p class="section-list-head">本章段落・點一下跳到那裡播放</p><ol>${s.sections.map((p,i)=>`<li><button type="button" data-section-jump="${i}" ${p.source_ids.length?'':'disabled'}><time>${stamp(p.time)}</time><span>${esc(p.heading)}</span></button></li>`).join('')}</ol>`;
+}
+// A running video seeks; otherwise the video starts there and keeps playing past the section, following along.
+function jumpToSection(index){
+ if(seekSection(index))return;
+ const s=DATA.segments[state.segment],section=s?.sections[index];
+ if(!section?.source_ids.length||DATA.media_kind==='audio')return;
+ state.notesFollow=state.follow=true;updateFollowControl();
+ playRange(section.time,Number.isFinite(DATA.media_duration)?DATA.media_duration:Math.max(s.end,section.end),'影片',null,{rate:1,paused:false});
+ setParagraph(index);
+}
 function scrollPlaybackSentence(force=false){
  const source=speakingSource>=0?$(`.utterance[data-source="${speakingSource}"]`):null;
  const group=speakingReadingSentence?.closest?.('.has-reading-paragraph')||source?.closest?.('.has-reading-paragraph');
@@ -316,10 +332,13 @@ function scrollPlaybackSentence(force=false){
  const paragraph=group||target.closest?.('.transcript-group')||null;
  if(paragraph&&lastAutoFollowGroup&&paragraph!==lastAutoFollowGroup)force=true;
  lastAutoFollowTarget=target;lastAutoFollowGroup=paragraph;
- const r=target.getBoundingClientRect(),p=pane.getBoundingClientRect(),top=p.top+$('.transcript-header').offsetHeight+12,bottom=p.bottom-12,lead=Math.min(80,(bottom-top)*.2);
- // Follow a sentence that is off screen or cut off at the bottom edge; one that already starts
- // near the top stays put, so a partially visible long sentence never snaps back to its beginning.
- if(bottom>top&&(force||r.bottom<=top||r.top>=bottom||(r.bottom>bottom&&r.top>top+lead)))pane.scrollTo({top:Math.max(0,pane.scrollTop+r.top-top-lead),behavior:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ const r=target.getBoundingClientRect(),p=pane.getBoundingClientRect(),top=p.top+$('.transcript-header').offsetHeight+12,bottom=p.bottom-12,height=bottom-top;
+ // The playing sentence settles on a reading line a third of the way down (user request 2026-12-15), so the end of
+ // what was just said stays in view above it and what comes next below. It returns to the line once it is off screen,
+ // past 70% of the height, or cut off at the bottom; one that starts above that stays put, so a long sentence never
+ // snaps back to its beginning.
+ const line=top+height*.3;
+ if(height>0&&(force||r.bottom<=top||r.top>=bottom||r.top>top+height*.7||(r.bottom>bottom&&r.top>line+24)))pane.scrollTo({top:Math.max(0,pane.scrollTop+r.top-line),behavior:typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 function updateSpeaking(time,paused=false){
  if(time!==null&&Number.isFinite(time)&&DATA.alignment?.startsWith('editorial-')){
@@ -566,6 +585,7 @@ function showPlaybackSegment(index){
  renderNav($('#search').value);
  $('#reading-head').innerHTML=chapterFieldHTML(s,index);updateSheetTime(s);
  replaceContentKeepingAudio($('#notes-scroll'),renderNotes(s,index));
+ const list=$('#section-list');if(list)list.innerHTML=sectionListHTML(s);
  $('#previous').disabled=adjacentSegment(index,-1)<0;
  $('#next').disabled=adjacentSegment(index,1)<0;
  for(const [selector,direction,label] of [['#previous',-1,'上一章'],['#next',1,'下一章']]){
@@ -623,7 +643,7 @@ function showSegment(index){
  <div id="slide-view">${s.image?`<img draggable="false" src="${esc(s.image)}" alt="${esc(s.title)}的投影片">`:''}</div>
  <div id="video-view" hidden><video id="lesson-video" controls playsinline preload="none"></video></div>
 
- </div></div>
+ </div><nav id="section-list" class="section-list" aria-label="本章段落">${sectionListHTML(s)}</nav></div>
  <div id="media-divider" role="separator" tabindex="0" aria-label="調整投影片與總整理的區域比例" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="70" aria-valuenow="45" title="拖曳調整區域比例；方向鍵微調，Home 恢復"><span></span></div>
  <div id="notes-scroll" tabindex="-1">
  ${renderNotes(s,index)}</div>${renderPaging(index)}`;
@@ -640,7 +660,7 @@ function showSegment(index){
 function setParagraph(i){
  const s=DATA.segments[state.segment];if(!s.sections[i]||state.paragraph===i)return;
  state.paragraph=i;
- syncReadingSlide(s.sections[i]);
+ syncReadingSlide(s.sections[i]);markSectionList(i);
  document.querySelectorAll('.lesson').forEach(el=>el.classList.toggle('is-active',Number(el.dataset.paragraph)===i));
  const ids=new Set(sourceIds(s.sections[i]));
  document.querySelectorAll('.utterance').forEach(el=>{const active=ids.has(Number(el.dataset.source));el.classList.toggle('is-linked',active);el.querySelector('.source-text')?.setAttribute('aria-pressed',String(active))});
@@ -648,6 +668,13 @@ function setParagraph(i){
  const chip=$('#status-time');if(chip){chip.hidden=!ids.size;chip.querySelector('span').textContent=ids.size?`${stamp(s.sections[i].time)}–${stamp(s.sections[i].end)}`:'';}
  const watch=$('#play-linked');if(watch)watch.disabled=!ids.size||DATA.media_kind==='audio';
  if(state.follow)scrollTranscript();
+}
+function markSectionList(i){
+ const list=$('#section-list');if(!list)return;
+ list.querySelectorAll('[data-section-jump]').forEach(b=>{const on=Number(b.dataset.sectionJump)===i;b.classList.toggle('is-current',on);if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
+ // A long list scrolls inside itself; keep the current section in view there without moving the page.
+ const current=list.querySelector('.is-current');
+ if(current&&list.clientHeight&&list.scrollHeight>list.clientHeight){const r=current.getBoundingClientRect(),p=list.getBoundingClientRect();if(r.top<p.top||r.bottom>p.bottom)list.scrollTop+=r.top-p.top-(p.height-r.height)/2;}
 }
 function scrollTranscript(force=false){
  if($('.utterance.is-speaking')||$('.reading-sentence.is-speaking')){scrollPlaybackSentence(force);return;}
@@ -824,7 +851,7 @@ function hideVideo(){
 document.addEventListener('pointerdown',e=>{
  const transcriptBar=e.target.closest('#transcript-divider');
  if(transcriptBar&&e.button===0){
-  e.preventDefault();const across=activeLayout()==='b',layout=document.querySelector('.layout'),size=$('#sources').getBoundingClientRect();
+  e.preventDefault();const across=acrossLayout(),layout=document.querySelector('.layout'),size=$('#sources').getBoundingClientRect();
   const start=across?e.clientX:e.clientY,initial=across?size.width:size.height,available=across?layout.clientWidth:layout.clientHeight-14;
   transcriptBar.setPointerCapture(e.pointerId);
   const move=ev=>across?setTranscriptWidth((initial+start-ev.clientX)/available,true):setTranscriptHeight((initial+start-ev.clientY)/available,true);
@@ -843,9 +870,9 @@ document.addEventListener('pointerdown',e=>{
 
 });
 document.addEventListener('keydown',e=>{
- if(e.target.id==='transcript-divider'&&activeLayout()==='b'){
+ if(e.target.id==='transcript-divider'&&acrossLayout()){
   // The 閱讀稿 column is on the right, so ← widens it.
-  if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();setTranscriptWidth(e.key==='Home'?.36:e.key==='End'?.5:(transcriptWidthFraction??.36)+(e.key==='ArrowLeft'?.03:-.03),true);}
+  if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();setTranscriptWidth(e.key==='Home'?defaultTranscriptWidth():e.key==='End'?.5:(transcriptWidthFraction??defaultTranscriptWidth())+(e.key==='ArrowLeft'?.03:-.03),true);}
   return;
  }
  if(e.target.id==='transcript-divider'&&['ArrowUp','ArrowDown','Home','End'].includes(e.key)){e.preventDefault();setTranscriptHeight(e.key==='Home'?defaultTranscriptFraction():e.key==='End'?.7:(transcriptFraction??defaultTranscriptFraction())+(e.key==='ArrowUp'?.03:-.03),true);return}
@@ -878,16 +905,19 @@ function setDrawerBackdrop(open){
  for(const el of document.querySelectorAll?.('.layout>:not(#chapter-dock),.skip-link')||[])el.inert=open;
 }
 // Wide screens can move the 閱讀稿 (⋯ → 版面): a 上下 under the reading area (the default), b 三欄 a full-height
-// column on the right, c 左右 under the video, d 影片＋閱讀稿 under the video with no notes. Each needs room; narrower
-// windows fall back to 上下 (reader.css uses the same widths).
-const LAYOUT_MIN_WIDTH={b:1800,c:1200,d:1200};
+// column on the right, c 左右 under the video, and two with no notes: d 影片在上 under the video, e 影片在左 a
+// full-height column beside it. Each needs room; narrower windows fall back to 上下 (reader.css uses the same widths).
+const LAYOUT_MIN_WIDTH={b:1800,c:1200,d:1200,e:1600};
 function activeLayout(){
  const choice=document.querySelector('.layout')?.dataset?.layout;
  return LAYOUT_MIN_WIDTH[choice]&&window.innerWidth>=LAYOUT_MIN_WIDTH[choice]?choice:'a';
 }
-function videoOnly(){return activeLayout()==='d'&&!$('#sources').hidden;}
-// Very wide 上下 screens give the 閱讀稿 half the height; 影片＋閱讀稿 leaves the video a little more. A height the
-// reader dragged to still wins (上下 and 影片＋閱讀稿 share it).
+function videoOnly(){return ['d','e'].includes(activeLayout())&&!$('#sources').hidden;}
+// 三欄 and 影片在左 put the 閱讀稿 in a column on the right: its divider sets a width, not a height.
+function acrossLayout(){return ['b','e'].includes(activeLayout());}
+function defaultTranscriptWidth(){return activeLayout()==='e'?.4:.36;}
+// Very wide 上下 screens give the 閱讀稿 half the height; 影片在上 leaves the video a little more. A height the
+// reader dragged to still wins (上下 and 影片在上 share it).
 function defaultTranscriptFraction(){
  if(window.innerWidth<=800)return .44;
  const layout=activeLayout();
@@ -895,19 +925,20 @@ function defaultTranscriptFraction(){
  return layout==='a'&&window.innerWidth>=1800&&window.innerHeight>=1000?.5:.34;
 }
 function sizeTranscript(){
- const layout=activeLayout();
- if(layout==='b')setTranscriptWidth(transcriptWidthFraction??.36);
+ const layout=activeLayout(),across=acrossLayout();
+ if(across)setTranscriptWidth(transcriptWidthFraction??defaultTranscriptWidth());
  else if(layout==='a'||layout==='d')setTranscriptHeight(transcriptFraction??defaultTranscriptFraction());
  // 左右 needs no size: the 閱讀稿 takes what the video leaves, and the video follows the column width.
- const bar=$('#transcript-divider'),name=DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿',across=layout==='b';
+ const bar=$('#transcript-divider'),name=DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿';
  bar.setAttribute('aria-orientation',across?'vertical':'horizontal');bar.setAttribute('aria-label',`調整${name}${across?'寬度':'高度'}`);
  bar.title=`${across?'左右':'上下'}拖曳調整${name}${across?'寬度':'高度'}；方向鍵微調，Home 恢復`;
 }
 function setTranscriptWidth(fraction,remember=false){
  const layout=document.querySelector('.layout'),available=layout.clientWidth;
  if(!available)return;
- transcriptWidthFraction=Math.max(.25,Math.min(.5,fraction));
- const width=Math.round(Math.max(Math.min(360,available*.25),Math.min(available*.5,available*transcriptWidthFraction)));
+ // Only a width the reader chose is kept, so each layout's own default still applies until then.
+ const picked=Math.max(.25,Math.min(.5,fraction));if(remember)transcriptWidthFraction=picked;
+ const width=Math.round(Math.max(Math.min(360,available*.25),Math.min(available*.5,available*picked)));
  if(remember)persistLayoutPreferences();
  layout.style.setProperty('--transcript-width',width+'px');
  const bar=$('#transcript-divider');bar.setAttribute('aria-valuemin',25);bar.setAttribute('aria-valuemax',50);bar.setAttribute('aria-valuenow',Math.round(width/available*100));bar.setAttribute('aria-valuetext',width+' 像素');
@@ -1138,6 +1169,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-play-chapter]')){const s=DATA.segments[state.segment];playRange(s.start,s.end,'這一章',DATA.media_kind==='audio'?$('[data-audio-section="0"]'):null);return}
  const play=e.target.closest('[data-play]');if(play){playSource(Number(play.dataset.play));return}
  const video=e.target.closest('[data-video]');if(video){playSource(Number(video.dataset.video),true);return}
+ const jump=e.target.closest('[data-section-jump]');if(jump){jumpToSection(Number(jump.dataset.sectionJump));return}
  const playSectionButton=e.target.closest('[data-play-section]');if(playSectionButton){playSection(Number(playSectionButton.dataset.playSection));return}
  if(e.target.closest('[data-youtube],#video-youtube'))return;
  if(e.target.id==='hide-video'||e.target.id==='stop-playback'){hideVideo();return}
@@ -1357,7 +1389,7 @@ let helpOpener=null;
 function helpHTML(){
  const name=DATA.reading_paragraphs?.length?'閱讀稿':'逐字稿',reading=!!DATA.reading_paragraphs?.length;
  return `<div class="help-head"><h2 id="help-title">閱讀說明</h2><button type="button" class="icon-button" data-close-help aria-label="關閉閱讀說明">${svgIcon('close')}</button></div><div class="help-body">
-<h3>怎麼讀</h3><ul><li>講義每章分成（一）（二）等小段。點一段，下方${name}會標出老師講這段時說的話。</li><li>按小段旁的 ▶ 時間，從那裡播放影片；播放時講義和${name}會跟著往下走。</li><li>自己捲動${name}會暫停跟隨，按「回到播放位置」就會接回來。</li><li>${name}上方的搜尋框只找這一章：Enter 跳到下一個，Shift+Enter 回上一個。</li><li>螢幕夠寬時，右上角 ⋯ 的「版面」可以把${name}放在下方、最右邊整欄、影片下面，或只留影片和${name}（不顯示講義）。</li></ul>
+<h3>怎麼讀</h3><ul><li>講義每章分成（一）（二）等小段。點一段，下方${name}會標出老師講這段時說的話。</li><li>按小段旁的 ▶ 時間，從那裡播放影片；播放時講義和${name}會跟著往下走。</li><li>自己捲動${name}會暫停跟隨，按「回到播放位置」就會接回來。</li><li>${name}上方的搜尋框只找這一章：Enter 跳到下一個，Shift+Enter 回上一個。</li><li>螢幕夠寬時，右上角 ⋯ 的「版面」可以把${name}放在下方、最右邊整欄、影片下面，或只留影片和${name}、不顯示講義（影片在上，或影片在左、${name}在右）。</li></ul>
 <h3>名詞</h3><dl><dt>${name}</dt><dd>${reading?'老師上課說的話整理成好讀的版本：補上標點、刪掉口頭重複，每句仍保留原本的時間。':'老師上課說的話，依時間分段。'}</dd>${reading?`<dt>原話</dt><dd>逐字聽寫的原句。滑鼠移到${name}的句子上就會顯示，可在${name}的 ⋯ 裡關掉。</dd>`:''}<dt>投影片畫面</dt><dd>老師當下投影的畫面。同一張投影片再出現，或上面多了筆記，都會各留一份。</dd></dl>
 <h3>顏色</h3><ul class="help-keys"><li><span class="key-linked">淺藍底</span>：目前這段講義對應的${name}。</li><li><span class="key-speaking">藍字加底線</span>：正在播放的那一句。</li></ul>
 <h3>左側章節列</h3><ul class="help-keys"><li><i class="bubble is-read"></i>讀過：在這章停留超過 20 秒</li><li><i class="bubble is-now"></i>正在看；右上角的橘點表示這章還沒算讀過</li><li><i class="bubble"></i>還沒看</li></ul><p>左上角的按鈕可以把章節列收成只剩編號；收合時按放大鏡會展開並搜尋。</p>
@@ -1405,7 +1437,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='/'){e.preventDefault();if(!navDocked()||document.body.classList.contains('nav-collapsed'))setNav(true,false);$('#search').focus();return;}
  if(e.key==='t'||e.key==='T'){e.preventDefault();setTranscript($('#sources').hidden,true,false);return;}
  // L steps through the layouts this window is wide enough for.
- if(e.key==='l'||e.key==='L'){const ids=['a','b','c','d'].filter(id=>!LAYOUT_MIN_WIDTH[id]||window.innerWidth>=LAYOUT_MIN_WIDTH[id]);if(ids.length>1){e.preventDefault();setLayoutChoice(ids[(ids.indexOf(activeLayout())+1)%ids.length]);}return;}
+ if(e.key==='l'||e.key==='L'){const ids=LAYOUT_CHOICES.map(([id])=>id).filter(id=>!LAYOUT_MIN_WIDTH[id]||window.innerWidth>=LAYOUT_MIN_WIDTH[id]);if(ids.length>1){e.preventDefault();setLayoutChoice(ids[(ids.indexOf(activeLayout())+1)%ids.length]);}return;}
  if(e.key==='?'){e.preventDefault();setHelp($('#help-panel')?.hidden!==false);}
 });
 addEventListener('popstate',followHash);addEventListener('hashchange',followHash);

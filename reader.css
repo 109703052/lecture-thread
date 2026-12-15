@@ -440,10 +440,11 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border:1px solid var(--
 }
 /* compact-chrome:end */
 
-/* ⋯ → 版面: four small pictures of where the 閱讀稿 goes, two by two; the chosen one takes the accent. Wide screens only. */
+/* ⋯ → 版面: five small pictures of where the 閱讀稿 goes, three to a row (the two without notes on the second); the
+   chosen one takes the accent. Wide screens only. */
 .layout-choice{padding:6px 10px 8px}
 .layout-choice-label{display:block;margin:2px 0 8px;font-size:13.5px;color:var(--ink)}
-.layout-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.layout-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .layout-options button{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:0;padding:8px 4px 7px;border:1px solid var(--line-strong);border-radius:var(--radius);background:transparent;font-size:12.5px;color:var(--muted);transition:border-color .15s ease-out,background-color .15s ease-out,color .15s ease-out}
 .layout-options button:hover{background:var(--wash);color:var(--ink)}
 .layout-options button[aria-checked=true]{border-color:var(--accent);background:var(--accent-tint);color:var(--accent-ink);font-weight:600}
@@ -454,7 +455,7 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border:1px solid var(--
 @media(max-width:1100px){.layout-choice{display:none}}
 
 /* Wide-screen layouts (user request 2026-12-13, 32-inch screens). reader.js activeLayout() uses the same widths;
-   narrower windows keep 上下. All four change only while the 閱讀稿 is open.
+   narrower windows keep 上下. All five change only while the 閱讀稿 is open.
    a 上下 (and d's 閱讀稿 row): from 1800px the 閱讀稿 and the notes grow (type and measure) instead of leaving wide empty margins. */
 @media(min-width:1800px){
  .layout:is([data-layout=a],[data-layout=d]) #transcript{max-width:none;width:min(100%,1560px);font-size:21px}
@@ -494,7 +495,7 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border:1px solid var(--
  .layout[data-layout=c] .transcript-hint{display:none}
  .layout[data-layout=c] #transcript{padding-inline:24px 28px}
 }
-/* d 影片＋閱讀稿: no notes. The video (or the slide) is the largest 16:9 box that fits above its bar, centred; the 閱讀稿
+/* d 影片在上: no notes. The video (or the slide) is the largest 16:9 box that fits above its bar, centred; the 閱讀稿
    runs below at full width and keeps 上下's drag rule. #media-area is a size container so the frame can measure it.
    Here the slide cannot be hidden (its way back lives in the notes); with no picture at all the 閱讀稿 takes the page. */
 @media(min-width:1200px){
@@ -506,6 +507,37 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border:1px solid var(--
  .layout[data-layout=d].transcript-open:has(#reading.media-collapsed){grid-template-rows:0 0 minmax(0,1fr)}
  .layout[data-layout=d].transcript-open:has(#reading.media-collapsed)>#transcript-divider{visibility:hidden}
 }
+/* e 影片在左 (E3, picked 2026-12-15): no notes. The 閱讀稿 is a full-height column on the right that shares 三欄's
+   divider (default 40%); on the left the video (or the slide) is as wide as the column, leaving at least 150px under
+   it for this chapter's sections. The right padding keeps the chapter arrows off the video. */
+@media(min-width:1600px){
+ .layout[data-layout=e].transcript-open{grid-template-columns:var(--side-w) minmax(0,1fr) 12px var(--transcript-width,40%);grid-template-rows:minmax(0,1fr);transition:none}
+ .layout[data-layout=e]>#transcript-divider{grid-column:3;grid-row:1;cursor:col-resize}
+ .layout[data-layout=e]>#transcript-divider::before{left:50%;right:auto;top:0;bottom:0;border-top:0;border-left:1px solid var(--line)}
+ .layout[data-layout=e]>#transcript-divider span{width:4px;height:44px}
+ .layout[data-layout=e]>#sources{grid-column:4;grid-row:1;container:sources/inline-size}
+ .layout[data-layout=e] .transcript-hint{display:none}
+ .layout[data-layout=e] #sources .transcript-header{padding-left:24px}
+ .layout[data-layout=e] #transcript{max-width:none;padding-inline:28px 36px}
+ .layout[data-layout=e] .transcript-group{grid-template-columns:120px minmax(0,1fr);column-gap:24px}
+ .layout[data-layout=e].transcript-open #reading{grid-template-columns:minmax(0,1fr)}
+ .layout[data-layout=e].transcript-open :is(#notes-scroll,#media-divider,#toggle-slide,#restore-ratio){display:none}
+ .layout[data-layout=e].transcript-open #media-area{--stage-w:min(100cqw,calc((100cqh - var(--stage-bar,62px) - 150px)*16/9));align-items:center;padding:20px 80px 24px 36px;container-type:size}
+ .layout[data-layout=e].transcript-open #media-frame{flex:none;width:var(--stage-w);height:auto;aspect-ratio:16/9}
+ .layout[data-layout=e].transcript-open :is(.slide-bar,.video-tools,.section-list){align-self:center;width:var(--stage-w)}
+ .layout[data-layout=e].transcript-open .section-list{display:block;flex:0 1 auto;min-height:0;margin-top:20px;overflow:auto;overscroll-behavior:contain}
+}
+/* The slide fills the 16:9 stage of the two video layouts, as the video does (taller slides keep their shape). */
+@media(min-width:1200px){.layout:is([data-layout=d],[data-layout=e]).transcript-open #slide-view img{width:auto;height:100%;max-width:100%}}
+.section-list{display:none}
+.section-list-head{margin:0 0 8px;font-size:13.5px;font-weight:600;color:var(--muted)}
+.section-list ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}
+.section-list button{display:flex;align-items:baseline;gap:14px;width:100%;min-height:0;padding:9px 14px;border:0;border-radius:var(--radius);background:transparent;font-size:16px;line-height:1.5;text-align:left;color:var(--ink);transition:background-color .15s ease-out,color .15s ease-out}
+.section-list button:hover:not(:disabled){background:var(--wash)}
+.section-list button:disabled{color:var(--faint);cursor:default}
+.section-list time{flex:none;font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--faint)}
+.section-list button.is-current{background:var(--accent-tint);color:var(--accent-ink);font-weight:600}
+.section-list button.is-current time{color:var(--accent-ink)}
 
 /* Wide notes columns (方案一, picked 2026-12-13): instead of leaving the right side empty, everything in the notes grows
    and the cards fill the column, up to about 50 characters a line. zoom keeps every part in proportion; the scroll pane
@@ -517,7 +549,7 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border:1px solid var(--
 }
 @container notes (min-width:1400px){#notes-scroll>:not(.continuous-player){zoom:1.55}}
 
-/* 三欄 and 左右 can leave the 閱讀稿 column narrow (#sources is their size container): drop the sentence count and
+/* 三欄, 左右 and 影片在左 can leave the 閱讀稿 column narrow (#sources is their size container): drop the sentence count and
    shorten the search box, then let the bar wrap and put each time above its paragraph, as phones do. A wide column
    (900px and up) gets larger type instead. */
 @container sources (min-width:900px){#sources #transcript{font-size:19.5px}#sources .group-text{font-size:inherit}}
@@ -616,6 +648,8 @@ kbd{display:inline-block;min-width:1.7em;padding:1px 6px;border:1px solid var(--
  .progress-track,.switch{border:1px solid CanvasText}
  .progress-track i{forced-color-adjust:none;background:Highlight}
  .transcript-group:has(.is-linked) .group-text{outline:1px solid CanvasText}
+ .section-list button.is-current{forced-color-adjust:none;background:Highlight;color:HighlightText}
+ .section-list button.is-current time{color:HighlightText}
  ::highlight(transcript-find){background-color:Mark;color:MarkText}
  ::highlight(transcript-find-now){background-color:Highlight;color:HighlightText}
 }
