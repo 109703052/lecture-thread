@@ -19,6 +19,17 @@ test('YouTube segment pauses at its boundary and resumes freely',async()=>{
  h.options.events.onStateChange({data:1});h.player.status=1;h.tick(13);
  assert.equal(h.player.status,1);
 });
+test('YouTube drags that buffer before playing still release the range',async()=>{
+ for(const target of [80,2]){
+  const h=harness();await h.c.playYouTubeRange(10,20,'此段');h.options.events.onReady({target:h.player});
+  // The first load buffers at the start time before it plays; that is not a jump.
+  h.player.status=3;h.tick(9.9);h.tick(10);h.player.status=1;for(let t=10;t<11;t+=.1)h.tick(t);
+  assert.equal(vm.runInContext('playbackRange.free',h.c),false);
+  // Dragging to an unloaded spot buffers there before playing on.
+  h.player.status=3;h.tick(target);h.player.status=1;h.tick(target+.1);
+  assert.equal(vm.runInContext('playbackRange.free',h.c),true,`drag to ${target}`);assert.equal(h.player.status,1);
+ }
+});
 test('YouTube pending load cannot revive a stopped selection',async()=>{
  const h=harness();const pending=h.c.playYouTubeRange(10,12,'此句');h.c.stopVideo();await pending;
  assert.equal(h.options,undefined);

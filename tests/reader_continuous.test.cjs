@@ -21,6 +21,19 @@ test('browsing the notes during video playback stops pulling them back to the pl
  state.notesFollow=false;context.syncPlaybackPosition(6);assert.deepEqual(selections,[]);
  state.notesFollow=true;context.syncPlaybackPosition(6);assert.deepEqual(selections,[1]);
 });
+test('the 閱讀稿 follow still turns to the next chapter while the notes are held',()=>{
+ const state={segment:1,paragraph:0,follow:true,notesFollow:false};let switches=[],selections=[];
+ const context=vm.createContext({playbackRange:{free:true},savingEdits:new Set(),document:{activeElement:null},state,
+ DATA:{segments:[{start:0,end:20},{start:0,end:10,sections:[{time:0,end:5},{time:5,end:10}]},{start:10,end:20,sections:[{time:10,end:20}]}]},
+ showPlaybackSegment(i){switches.push(i);state.segment=i;state.paragraph=-1;},setParagraph(i){selections.push(i);state.paragraph=i;},$:()=>null});
+ vm.runInContext(source.slice(source.indexOf('function syncPlaybackPosition('),source.indexOf('function showSegment(')),context);
+ // Inside the chapter the held notes stay where the reader scrolled them.
+ context.syncPlaybackPosition(6);assert.deepEqual(switches,[]);assert.deepEqual(selections,[]);
+ // Crossing into the next chapter turns the page so the 閱讀稿 can follow, and the notes follow again.
+ context.syncPlaybackPosition(12);assert.deepEqual(switches,[2]);assert.deepEqual(selections,[0]);assert.equal(state.notesFollow,true);
+ // With both follows paused the reader keeps its chapter.
+ state.follow=false;state.notesFollow=false;context.syncPlaybackPosition(3);assert.deepEqual(switches,[2]);
+});
 test('choosing a section while the video shows seeks it and resumes following',()=>{
  const state={segment:1,paragraph:0,follow:false,notesFollow:false},calls=[],video={hidden:false};
  const context=vm.createContext({state,savingEdits:new Set(),playbackRange:{audio:false,seekTo:(t,keepPaused)=>calls.push(['seek',t,keepPaused])},

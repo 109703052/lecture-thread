@@ -579,11 +579,15 @@ function showPlaybackSegment(index){
  writeHash(index);watchReading(index);
 }
 function syncPlaybackPosition(time){
- if(!state.notesFollow||!playbackRange?.free||!Number.isFinite(time)||savingEdits.size||document.activeElement?.closest?.('.transcript-editor'))return;
+ if(!playbackRange?.free||!Number.isFinite(time)||savingEdits.size||document.activeElement?.closest?.('.transcript-editor'))return;
+ // Browsing the notes holds them inside the chapter. The 閱讀稿 only holds the next chapter's
+ // sentences once the page turns, so its follow still turns it; the new chapter's notes follow again.
+ if(!state.notesFollow&&!state.follow)return;
  // The overview overlaps every occurrence; only actual slide occurrences count.
  const index=DATA.segments.findIndex((s,i)=>i>0&&s.start<=time&&time<s.end);
  if(index<0)return;
- if(index!==state.segment)showPlaybackSegment(index);
+ if(index!==state.segment){showPlaybackSegment(index);state.notesFollow=true;}
+ else if(!state.notesFollow)return;
  const sections=DATA.segments[index].sections;
  let paragraph=sections.findIndex(p=>p.time<=time&&time<p.end);
  if(paragraph<0){paragraph=0;sections.forEach((p,i)=>{if(p.time<=time)paragraph=i;});}
@@ -1458,7 +1462,7 @@ async function playYouTubeRange(start,end,label,resume=null){
  updateMediaVisibility();
  try{
   const YT=await loadYouTubeAPI();if(request!==playbackRequest)return;
-  let lastTime=start,lastWall=performance.now();
+  let lastTime=start,lastWall=performance.now(),started=false;
   youtubePlayer=new YT.Player(mount,{width:'100%',height:'100%',videoId:DATA.youtube_source_id,
    playerVars:{playsinline:1,origin:location.origin},events:{
     onReady:event=>{
@@ -1469,11 +1473,15 @@ async function playYouTubeRange(start,end,label,resume=null){
      youtubePoll=setInterval(()=>{
       if(request!==playbackRequest||!youtubePlayer)return;
       const t=youtubePlayer.getCurrentTime(),now=performance.now();
-      if(youtubePlayer.getPlayerState()!==1){lastTime=t;lastWall=now;return;}
+      // Until the first frame plays the player is still settling on the start time. After that, pausing or
+      // buffering keeps the last played time: a drag to an unloaded spot buffers first and is still a jump.
+      if(youtubePlayer.getPlayerState()!==1){if(!started)lastTime=t;lastWall=now;return;}
+      started=true;
       const expected=(now-lastWall)/1000*(youtubePlayer.getPlaybackRate()||1);
       if(t<lastTime-1||t-lastTime>expected+2)playbackRange.free=true;
       lastTime=t;lastWall=now;
-      updateSpeaking(t);if(playbackRange.free)syncPlaybackPosition(t);
+      // Turn the page first, as local video does, so the new chapter's sentence highlights on this tick.
+      if(playbackRange.free)syncPlaybackPosition(t);updateSpeaking(t);
       if(!playbackRange.free&&t>=end+PLAYBACK_TAIL){finished=true;youtubePlayer.pauseVideo();message.textContent=label+'已播完；按播放可繼續。';}
      },100);
     },
